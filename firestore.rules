@@ -1,0 +1,225 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Blueprint Validation: PlayScore (/plays/{playId})
+    function isValidPlayScore(data) {
+      return data.keys().hasAll([
+          'initials',
+          'score',
+          'cardsCleared',
+          'bestStreak',
+          'authorUid',
+          'visibility',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'initials',
+          'score',
+          'cardsCleared',
+          'bestStreak',
+          'authorUid',
+          'visibility',
+          'createdAt'
+        ])
+        && data.initials is string
+        && data.initials.size() >= 3
+        && data.initials.size() <= 3
+        && data.initials.matches('^[A-Z]{3}$')
+        && data.score is int
+        && data.score >= -50000
+        && data.score <= 1000000
+        && data.cardsCleared is int
+        && data.cardsCleared >= 0
+        && data.cardsCleared <= 1000
+        && data.bestStreak is int
+        && data.bestStreak >= 0
+        && data.bestStreak <= 2000
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorUid == request.auth.uid
+        && data.visibility is string
+        && data.visibility.size() >= 6
+        && data.visibility.size() <= 6
+        && data.visibility.matches('^public$')
+        && data.createdAt is timestamp;
+    }
+
+    // Blueprint Validation: LiveSession (/liveSessions/{sessionId})
+    function isValidLiveSession(data) {
+      return data.keys().hasAll([
+          'authorUid',
+          'initials',
+          'score',
+          'cardsCleared',
+          'streak',
+          'timeLeftSec',
+          'status',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid',
+          'initials',
+          'score',
+          'cardsCleared',
+          'streak',
+          'timeLeftSec',
+          'status',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && data.authorUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.authorUid == request.auth.uid
+        && data.initials is string
+        && data.initials.size() >= 3
+        && data.initials.size() <= 3
+        && data.initials.matches('^[A-Z]{3}$')
+        && data.score is int
+        && data.score >= -50000
+        && data.score <= 1000000
+        && data.cardsCleared is int
+        && data.cardsCleared >= 0
+        && data.cardsCleared <= 1000
+        && data.streak is int
+        && data.streak >= 0
+        && data.streak <= 2000
+        && data.timeLeftSec is int
+        && data.timeLeftSec >= 0
+        && data.timeLeftSec <= 120
+        && data.status is string
+        && data.status.size() >= 7
+        && data.status.size() <= 8
+        && data.status.matches('^(playing|finished)$')
+        && data.visibility is string
+        && data.visibility.size() >= 6
+        && data.visibility.size() <= 6
+        && data.visibility.matches('^public$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isLiveHeartbeatAction() {
+      return existing().status == 'playing'
+        && incoming().status == 'playing'
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time;
+    }
+
+    function isLiveFinishAction() {
+      return existing().status == 'playing'
+        && incoming().status == 'finished'
+        && incoming().timeLeftSec == 0
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().visibility == existing().visibility
+        && incoming().updatedAt == request.time;
+    }
+
+    // Collection 1: Global Memory of Every Play (/plays/{playId})
+    match /plays/{playId} {
+      allow get: if isSignedIn()
+        && isValidId(playId)
+        && existing().visibility == 'public';
+
+      allow list: if isSignedIn()
+        && existing().score >= -50000
+        && existing().score <= 1000000
+        && request.query.limit <= 100;
+
+      allow create: if isVerifiedUser()
+        && isValidId(playId)
+        && isValidPlayScore(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Collection 2: Real-Time Active Sessions (/liveSessions/{sessionId})
+    match /liveSessions/{sessionId} {
+      allow get: if isSignedIn()
+        && isValidId(sessionId)
+        && existing().visibility == 'public';
+
+      allow list: if isSignedIn()
+        && existing().status == 'playing'
+        && request.query.limit <= 50;
+
+      allow create: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidLiveSession(incoming())
+        && incoming().status == 'playing'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if (
+        isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidLiveSession(incoming())
+        && existing().authorUid == request.auth.uid
+        && (
+          (isLiveHeartbeatAction()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'initials',
+              'score',
+              'cardsCleared',
+              'streak',
+              'timeLeftSec',
+              'updatedAt'
+            ]))
+          || (isLiveFinishAction()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'initials',
+              'score',
+              'cardsCleared',
+              'streak',
+              'timeLeftSec',
+              'status',
+              'updatedAt'
+            ]))
+        )
+      );
+
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "PlayScore": {
+      "title": "PlayScore",
+      "description": "Immutable global record of a completed 2-minute Asteroid Blaster game with 3-letter player initials.",
+      "type": "object",
+      "properties": {
+        "initials": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "description": "Three-letter uppercase arcade initials entered by the player."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final gold score achieved at the 2-minute conclusion."
+        },
+        "cardsCleared": {
+          "type": "integer",
+          "description": "Total genetics flashcards cleared during the 2-minute run."
+        },
+        "bestStreak": {
+          "type": "integer",
+          "description": "Highest consecutive correct asteroid streak during the run."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the player who recorded this play."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^public$",
+          "description": "Public leaderboard visibility marker enforced by list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the score was permanently recorded."
+        }
+      },
+      "required": [
+        "initials",
+        "score",
+        "cardsCleared",
+        "bestStreak",
+        "authorUid",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "LiveSession": {
+      "title": "LiveSession",
+      "description": "Real-time state of an active 2-minute Asteroid Blaster run for live rankings.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the live player."
+        },
+        "initials": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{3}$",
+          "description": "Three-letter uppercase player tag displayed in live rankings."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Current live gold score."
+        },
+        "cardsCleared": {
+          "type": "integer",
+          "description": "Cards cleared so far in the current 2-minute run."
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Current active streak."
+        },
+        "timeLeftSec": {
+          "type": "integer",
+          "description": "Remaining seconds in the 2-minute countdown (0 to 120)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["playing", "finished"],
+          "minLength": 7,
+          "maxLength": 8,
+          "pattern": "^(playing|finished)$",
+          "description": "Lifecycle status of the session; terminal once finished."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^public$",
+          "description": "Public visibility marker enforced by live ranking queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the live run started."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest live heartbeat."
+        }
+      },
+      "required": [
+        "authorUid",
+        "initials",
+        "score",
+        "cardsCleared",
+        "streak",
+        "timeLeftSec",
+        "status",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/plays/{playId}": {
+      "schema": "PlayScore",
+      "description": "Global append-only memory of every completed 2-minute game play, queried for Top 50 and Top 10 high scores."
+    },
+    "/liveSessions/{sessionId}": {
+      "schema": "LiveSession",
+      "description": "Real-time live player sessions for ranking active players currently in a 2-minute round."
+    }
+  }
+}

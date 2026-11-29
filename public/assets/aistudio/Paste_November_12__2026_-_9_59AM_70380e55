@@ -1,0 +1,931 @@
+Build a single-page web app that renders and runs this exact complete, 100% client-side HTML5 Canvas & SVG classroom game full-screen (supporting iPads, Chromebooks, projectors, mouse/touch, and Xbox controllers, with zero external API calls):
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Room C105 — Genetics Asteroid Blaster & Flashcards</title>
+<style>
+  :root {
+    --space1: #060913;
+    --space2: #111827;
+    --gold: #fbbf24;
+    --cyan: #38bdf8;
+    --green: #4ade80;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; height: 100dvh; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: radial-gradient(circle at center, #131c31 0%, #05070f 100%);
+    color: #f8fafc; display: flex; flex-direction: column; align-items: center; overflow: hidden;
+  }
+  #topbar {
+    width: min(99vw, 1140px); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center;
+    background: rgba(15, 23, 42, 0.94); border-bottom: 2px solid #334155; padding: 8px 14px;
+    font-weight: 800; font-size: clamp(13px, 1.6vw, 16px); z-index: 20;
+  }
+  .pill { background: #1e293b; padding: 5px 11px; border-radius: 999px; border: 1px solid #475569; }
+  .gold { color: var(--gold); }
+  .cyan { color: var(--cyan); }
+  .top-btn {
+    background: #1e293b; color: #f8fafc; border: 2px solid #38bdf8; border-radius: 9px;
+    padding: 6px 12px; font-weight: 800; cursor: pointer; font-size: 14px;
+  }
+  .top-btn.active { background: #0284c7; border-color: #bae6fd; }
+  .top-btn:hover { filter: brightness(1.15); }
+
+  /* ASTEROID GAME STAGE */
+  #game-stage {
+    flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; padding: 6px; position: relative;
+  }
+  #canvas-wrap {
+    position: relative; width: min(99vw, calc((100dvh - 64px) * (1120 / 680)));
+    aspect-ratio: 1120 / 680; border: 2px solid #334155; border-radius: 16px;
+    overflow: hidden; background: #050811; box-shadow: 0 14px 45px rgba(0,0,0,0.8);
+  }
+  canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  /* CENTER SCIENCE CORE OVERLAY */
+  #center-core {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 24%; aspect-ratio: 1 / 1.04; border-radius: 50%;
+    background: radial-gradient(circle, rgba(15,23,42,0.97) 55%, rgba(14,116,144,0.38) 100%);
+    border: 3px solid var(--cyan); box-shadow: 0 0 28px rgba(56,189,248,0.45), inset 0 0 18px rgba(56,189,248,0.25);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px; text-align: center; pointer-events: none; z-index: 5;
+  }
+  #core-svg { width: 54%; height: 44%; display: flex; align-items: center; justify-content: center; }
+  #core-svg svg { width: 100%; height: 100%; overflow: visible; }
+  #core-term {
+    font-size: clamp(12px, 1.55vw, 19px); font-weight: 900; color: var(--gold);
+    line-height: 1.1; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  #core-pron { font-size: clamp(10px, 1.05vw, 13px); color: #bae6fd; font-weight: 700; margin-top: 2px; }
+  #core-targets {
+    margin-top: 4px; font-size: clamp(9px, 0.95vw, 12px); background: rgba(2,132,199,0.35);
+    border: 1px solid #38bdf8; padding: 2px 8px; border-radius: 999px; color: #f8fafc; font-weight: 800;
+  }
+
+  /* STUDY FLASHCARD MODE */
+  #study-stage {
+    flex: 1; width: min(96vw, 820px); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 14px;
+  }
+  .hidden { display: none !important; }
+  #flashcard-box {
+    width: 100%; min-height: 390px; background: linear-gradient(165deg, #1e293b 0%, #0f172a 100%);
+    border: 4px solid var(--cyan); border-radius: 24px; padding: 24px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,0.75); position: relative;
+  }
+  #fc-side-badge {
+    position: absolute; top: 14px; left: 18px; background: #0284c7; color: #fff;
+    padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 900;
+  }
+  #fc-count-badge {
+    position: absolute; top: 14px; right: 18px; color: #94a3b8; font-size: 14px; font-weight: 800;
+  }
+  #fc-art { width: 180px; height: 135px; margin-bottom: 10px; }
+  #fc-art svg { width: 100%; height: 100%; }
+  .fc-word { font-size: clamp(26px, 4vw, 40px); font-weight: 900; color: var(--gold); margin: 4px 0; }
+  .fc-meta { font-size: 16px; color: #7dd3fc; font-weight: 700; margin-bottom: 8px; }
+  .fc-detail { font-size: clamp(16px, 2.2vw, 20px); line-height: 1.45; max-width: 680px; margin: 6px 0; text-align: left; }
+  .fc-detail strong { color: var(--gold); }
+
+  /* WIN MODAL */
+  .modal {
+    position: fixed; inset: 0; background: rgba(6, 9, 19, 0.9); z-index: 50;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-card {
+    background: #1e293b; border: 4px solid var(--gold); border-radius: 22px; padding: 26px;
+    max-width: 540px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+  }
+  .big-btn {
+    margin-top: 14px; background: linear-gradient(180deg, #fbbf24, #d97706); color: #0f172a;
+    border: none; border-radius: 12px; padding: 12px 24px; font-size: 18px; font-weight: 900; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div style="display:flex; gap:8px; align-items:center;">
+    <button class="top-btn active" id="mode-game-btn">🚀 Asteroid Blaster</button>
+    <button class="top-btn" id="mode-study-btn">🃏 Study Cards (12)</button>
+  </div>
+  <div class="pill">Cleared: <span id="cleared-ui" class="cyan">0 / 12</span></div>
+  <div class="pill">💎 Gold: <span id="score-ui" class="gold">0</span> | 🔥 Streak: <span id="streak-ui" class="gold">0</span></div>
+  <button class="top-btn" id="reset-btn">🔄 New Mission</button>
+</div>
+
+<!-- ASTEROID BLASTER MODE -->
+<div id="game-stage">
+  <div id="canvas-wrap">
+    <canvas id="space" width="1120" height="680"></canvas>
+    <div id="center-core">
+      <div id="core-svg"></div>
+      <div id="core-term">ALLELE</div>
+      <div id="core-pron">uh-LEEL • al-lele (2)</div>
+      <div id="core-targets">Blast 2 Matches: 0 / 2</div>
+    </div>
+  </div>
+</div>
+
+<!-- STUDY FLASHCARD MODE -->
+<div id="study-stage" class="hidden">
+  <div id="flashcard-box">
+    <div id="fc-side-badge">FRONT • TAP TO FLIP</div>
+    <div id="fc-count-badge">Card 1 of 12</div>
+    <div id="fc-content"></div>
+  </div>
+  <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+    <button class="top-btn" id="prev-fc-btn">◀ Previous Card</button>
+    <button class="big-btn" style="margin-top:0; padding:8px 22px;" id="flip-fc-btn">🔄 Flip Card [Space]</button>
+    <button class="top-btn" id="next-fc-btn">Next Card ▶</button>
+  </div>
+</div>
+
+<!-- MISSION COMPLETE MODAL -->
+<div id="win-modal" class="modal hidden">
+  <div class="modal-card">
+    <div style="font-size:68px;">🚀💎😄🪙🏆</div>
+    <h1 style="margin:8px 0; color:var(--gold);">SECTOR CLEARED! ALL 12 MASTERED!</h1>
+    <p id="win-summary" style="font-size:18px; color:#e2e8f0; line-height:1.45;"></p>
+    <button class="big-btn" id="replay-btn">Launch Next Asteroid Wave</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // 12 EXACT CLASSROOM FLASHCARDS + CUSTOM VECTOR ILLUSTRATIONS
+  const CARDS = [
+    {
+      id: "allele",
+      word: "ALLELE",
+      cue: "Two different-colored stripes on a gene strip.",
+      def: "One version of a gene that can help produce a specific trait.",
+      pos: "Noun",
+      syllables: "al-lele (2)",
+      pron: "uh-LEEL",
+      example: "Example: A plant has an allele for purple flowers and an allele for white flowers.",
+      nonExample: "A whole chromosome is an allele.",
+      svg: `<svg viewBox="0 0 160 110">
+        <rect x="18" y="20" width="124" height="26" rx="10" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
+        <rect x="62" y="20" width="28" height="26" fill="#a855f7"/>
+        <text x="76" y="37" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">P</text>
+        <rect x="18" y="64" width="124" height="26" rx="10" fill="#334155" stroke="#94a3b8" stroke-width="3"/>
+        <rect x="62" y="64" width="28" height="26" fill="#f8fafc"/>
+        <text x="76" y="81" font-size="11" fill="#0f172a" text-anchor="middle" font-weight="bold">p</text>
+      </svg>`
+    },
+    {
+      id: "asexual",
+      word: "ASEXUAL REPRODUCTION",
+      cue: "One parent cell splitting into two matching cells.",
+      def: "Making offspring with one parent; offspring are genetically identical to the parent.",
+      pos: "Noun phrase",
+      syllables: "a-sex-u-al re-pro-duc-tion (8)",
+      pron: "ay-SEK-shoo-uhl ree-pruh-DUK-shun",
+      example: "Example: One bacterium splitting into two matching cells.",
+      nonExample: "A sperm and egg joining together.",
+      svg: `<svg viewBox="0 0 160 110">
+        <circle cx="34" cy="55" r="24" fill="#0ea5e9" stroke="#bae6fd" stroke-width="3"/>
+        <circle cx="34" cy="55" r="8" fill="#fde047"/>
+        <path d="M64 55 L90 55" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="90,48 102,55 90,62" fill="#fbbf24"/>
+        <circle cx="126" cy="30" r="19" fill="#0ea5e9" stroke="#bae6fd" stroke-width="3"/>
+        <circle cx="126" cy="30" r="6" fill="#fde047"/>
+        <circle cx="126" cy="80" r="19" fill="#0ea5e9" stroke="#bae6fd" stroke-width="3"/>
+        <circle cx="126" cy="80" r="6" fill="#fde047"/>
+      </svg>`
+    },
+    {
+      id: "sexual",
+      word: "SEXUAL REPRODUCTION",
+      cue: "An egg and sperm combining to form a new cell.",
+      def: "Making offspring using sex cells from two parents; offspring get DNA from both.",
+      pos: "Noun phrase",
+      syllables: "sex-u-al re-pro-duc-tion (7)",
+      pron: "SEK-shoo-uhl ree-pruh-DUK-shun",
+      example: "Example: A sperm cell fertilizing an egg cell.",
+      nonExample: "One bacterium splitting into two identical cells.",
+      svg: `<svg viewBox="0 0 160 110">
+        <path d="M12 36 Q24 28 34 36" stroke="#38bdf8" stroke-width="3" fill="none"/>
+        <ellipse cx="42" cy="36" rx="9" ry="6" fill="#38bdf8"/>
+        <circle cx="46" cy="76" r="16" fill="#f472b6" stroke="#fbcfe8" stroke-width="3"/>
+        <path d="M68 55 L94 55" stroke="#fbbf24" stroke-width="4"/>
+        <polygon points="94,48 106,55 94,62" fill="#fbbf24"/>
+        <circle cx="130" cy="55" r="22" fill="#a855f7" stroke="#fde047" stroke-width="3"/>
+        <circle cx="130" cy="55" r="8" fill="#fde047"/>
+      </svg>`
+    },
+    {
+      id: "chromosome",
+      word: "CHROMOSOME",
+      cue: "An X-shaped coiled structure inside a cell nucleus.",
+      def: "A structure made of DNA and proteins that carries many genes.",
+      pos: "Noun",
+      syllables: "chro-mo-some (3)",
+      pron: "KROH-muh-sohm",
+      example: "Example: X-shaped structures in human cells carrying genetic info.",
+      nonExample: "The outer cell membrane is a chromosome.",
+      svg: `<svg viewBox="0 0 160 110">
+        <circle cx="80" cy="55" r="46" fill="rgba(56,189,248,0.15)" stroke="#38bdf8" stroke-dasharray="5,4" stroke-width="2.5"/>
+        <path d="M58 24 L102 86 M102 24 L58 86" stroke="#c084fc" stroke-width="15" stroke-linecap="round"/>
+        <circle cx="80" cy="55" r="8" fill="#fbbf24"/>
+      </svg>`
+    },
+    {
+      id: "gene",
+      word: "GENE",
+      cue: "One highlighted band on a chromosome.",
+      def: "A section of DNA with instructions that affect a trait or body function.",
+      pos: "Noun",
+      syllables: "gene (1)",
+      pron: "JEEN",
+      example: "Example: A specific DNA section that controls plant flower color.",
+      nonExample: "An entire living cell is a gene.",
+      svg: `<svg viewBox="0 0 160 110">
+        <rect x="58" y="12" width="44" height="86" rx="20" fill="#475569" stroke="#cbd5e1" stroke-width="3"/>
+        <rect x="56" y="40" width="48" height="18" rx="4" fill="#4ade80" stroke="#fef08a" stroke-width="2.5"/>
+        <line x1="106" y1="49" x2="138" y2="49" stroke="#fde047" stroke-width="3"/>
+        <text x="142" y="53" font-size="12" fill="#fde047" font-weight="bold">DNA</text>
+      </svg>`
+    },
+    {
+      id: "genotype",
+      word: "GENOTYPE",
+      cue: "Letter pairs such as RR, Rr, and rr.",
+      def: "The combination of alleles an organism has for a gene or trait.",
+      pos: "Noun",
+      syllables: "gen-o-type (3)",
+      pron: "JEE-nuh-type",
+      example: "Example: Allele letter pairs such as RR, Rr, or rr.",
+      nonExample: "Visible purple flower petals are a genotype.",
+      svg: `<svg viewBox="0 0 160 110">
+        <rect x="8" y="34" width="42" height="42" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+        <text x="29" y="62" font-size="20" fill="#38bdf8" text-anchor="middle" font-weight="900">RR</text>
+        <rect x="59" y="34" width="42" height="42" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="3"/>
+        <text x="80" y="62" font-size="20" fill="#fbbf24" text-anchor="middle" font-weight="900">Rr</text>
+        <rect x="110" y="34" width="42" height="42" rx="8" fill="#1e293b" stroke="#f472b6" stroke-width="3"/>
+        <text x="131" y="62" font-size="20" fill="#f472b6" text-anchor="middle" font-weight="900">rr</text>
+      </svg>`
+    },
+    {
+      id: "phenotype",
+      word: "PHENOTYPE",
+      cue: "Two organisms showing different visible traits.",
+      def: "An observable, visible trait or characteristic of an organism.",
+      pos: "Noun",
+      syllables: "phe-no-type (3)",
+      pron: "FEE-nuh-type",
+      example: "Example: A plant visibly growing bright purple flowers.",
+      nonExample: "The hidden letter code Rr is a phenotype.",
+      svg: `<svg viewBox="0 0 160 110">
+        <line x1="46" y1="52" x2="46" y2="98" stroke="#22c55e" stroke-width="5"/>
+        <circle cx="46" cy="32" r="11" fill="#a855f7"/><circle cx="34" cy="44" r="11" fill="#a855f7"/>
+        <circle cx="58" cy="44" r="11" fill="#a855f7"/><circle cx="46" cy="56" r="11" fill="#a855f7"/>
+        <circle cx="46" cy="44" r="7" fill="#fde047"/>
+        <line x1="114" y1="52" x2="114" y2="98" stroke="#22c55e" stroke-width="5"/>
+        <circle cx="114" cy="32" r="11" fill="#f8fafc"/><circle cx="102" cy="44" r="11" fill="#f8fafc"/>
+        <circle cx="126" cy="44" r="11" fill="#f8fafc"/><circle cx="114" cy="56" r="11" fill="#f8fafc"/>
+        <circle cx="114" cy="44" r="7" fill="#fde047"/>
+      </svg>`
+    },
+    {
+      id: "gamete",
+      word: "GAMETE",
+      cue: "A sperm and egg, each carrying half the genetic information.",
+      def: "A reproductive cell (sperm or egg) carrying one single set (half) of chromosomes.",
+      pos: "Noun",
+      syllables: "gam-ete (2)",
+      pron: "GAM-eet",
+      example: "Example: A sperm cell or egg cell carrying half the genetic info.",
+      nonExample: "A regular skin cell is a gamete.",
+      svg: `<svg viewBox="0 0 160 110">
+        <circle cx="48" cy="55" r="26" fill="#ec4899" stroke="#fbcfe8" stroke-width="3"/>
+        <text x="48" y="60" font-size="15" fill="#fff" text-anchor="middle" font-weight="bold">½ DNA</text>
+        <path d="M88 55 Q98 43 108 55" stroke="#38bdf8" stroke-width="4" fill="none"/>
+        <ellipse cx="124" cy="55" rx="18" ry="12" fill="#0284c7" stroke="#bae6fd" stroke-width="3"/>
+        <text x="124" y="59" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">½</text>
+      </svg>`
+    },
+    {
+      id: "pollination",
+      word: "POLLINATION",
+      cue: "A bee moving pollen between flowers.",
+      def: "Transfer of pollen from a male flower part to a female flower structure.",
+      pos: "Noun",
+      syllables: "pol-li-na-tion (4)",
+      pron: "pol-uh-NAY-shun",
+      example: "Example: A honeybee carrying yellow pollen from flower to flower.",
+      nonExample: "Plant roots soaking up water from dirt.",
+      svg: `<svg viewBox="0 0 160 110">
+        <circle cx="28" cy="76" r="16" fill="#f43f5e"/><circle cx="28" cy="76" r="6" fill="#fde047"/>
+        <circle cx="132" cy="76" r="16" fill="#f43f5e"/><circle cx="132" cy="76" r="6" fill="#fde047"/>
+        <path d="M36 58 Q80 14 124 58" stroke="#fde047" stroke-width="2.5" stroke-dasharray="4,4" fill="none"/>
+        <ellipse cx="80" cy="34" rx="14" ry="9" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>
+        <line x1="76" y1="25" x2="76" y2="43" stroke="#0f172a" stroke-width="3"/>
+        <line x1="84" y1="25" x2="84" y2="43" stroke="#0f172a" stroke-width="3"/>
+        <ellipse cx="78" cy="22" rx="7" ry="5" fill="#bae6fd"/>
+      </svg>`
+    },
+    {
+      id: "reproductive_success",
+      word: "REPRODUCTIVE SUCCESS",
+      cue: "A parent bird feeding healthy chicks in a nest.",
+      def: "How successfully an organism produces healthy offspring that survive and pass on genes.",
+      pos: "Noun phrase",
+      syllables: "re-pro-duc-tive suc-cess (6)",
+      pron: "ree-pruh-DUK-tiv suk-SESS",
+      example: "Example: A bird raising healthy chicks that grow up to reproduce.",
+      nonExample: "Living 100 years while having zero offspring.",
+      svg: `<svg viewBox="0 0 160 110">
+        <path d="M34 68 Q80 104 126 68 Z" fill="#92400e" stroke="#f59e0b" stroke-width="3"/>
+        <circle cx="68" cy="60" r="10" fill="#fde047"/><polygon points="68,50 63,42 73,42" fill="#f97316"/>
+        <circle cx="94" cy="60" r="10" fill="#fde047"/><polygon points="94,50 89,42 99,42" fill="#f97316"/>
+        <circle cx="42" cy="44" r="14" fill="#38bdf8"/>
+        <polygon points="55,44 65,48 55,51" fill="#fbbf24"/>
+      </svg>`
+    },
+    {
+      id: "compare_contrast",
+      word: "COMPARE AND CONTRAST",
+      cue: "Compare genotype vs. phenotype or asexual vs. sexual reproduction.",
+      def: "Tell how two things are alike and how they are different.",
+      pos: "Academic verb phrase",
+      syllables: "com-pare and con-trast (5)",
+      pron: "kum-PAIR and kun-TRAST",
+      example: "Example: Explaining how asexual and sexual reproduction are alike and different.",
+      nonExample: "Giving only one definition without similarities or differences.",
+      svg: `<svg viewBox="0 0 160 110">
+        <circle cx="60" cy="55" r="34" fill="rgba(56,189,248,0.45)" stroke="#38bdf8" stroke-width="3"/>
+        <circle cx="100" cy="55" r="34" fill="rgba(251,191,36,0.45)" stroke="#fbbf24" stroke-width="3"/>
+        <text x="41" y="59" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">DIFF</text>
+        <text x="80" y="59" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">ALIKE</text>
+        <text x="119" y="59" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">DIFF</text>
+      </svg>`
+    },
+    {
+      id: "cause_effect",
+      word: "CAUSE AND EFFECT",
+      cue: "Connect pollination (cause) to reproductive success (effect).",
+      def: "Explain why something happens (cause) and what happens because of it (effect).",
+      pos: "Academic noun phrase",
+      syllables: "cause and ef-fect (4)",
+      pron: "KAWZ and ih-FEKT",
+      example: "Example: Pollination (cause) leads to seeds and reproductive success (effect).",
+      nonExample: "Listing two random events without connecting them.",
+      svg: `<svg viewBox="0 0 160 110">
+        <rect x="8" y="34" width="54" height="42" rx="8" fill="#0284c7" stroke="#bae6fd" stroke-width="2.5"/>
+        <text x="35" y="59" font-size="12" fill="#fff" text-anchor="middle" font-weight="900">CAUSE</text>
+        <path d="M66 55 L90 55" stroke="#fde047" stroke-width="5"/>
+        <polygon points="88,46 100,55 88,64" fill="#fde047"/>
+        <rect x="102" y="34" width="52" height="42" rx="8" fill="#16a34a" stroke="#bbf7d0" stroke-width="2.5"/>
+        <text x="128" y="59" font-size="12" fill="#fff" text-anchor="middle" font-weight="900">EFFECT</text>
+      </svg>`
+    }
+  ];
+
+  const canvas = document.getElementById('space');
+  const ctx = canvas.getContext('2d');
+  const W = 1120, H = 680;
+  const CX = W / 2, CY = H / 2, CORE_R = 148;
+
+  const coreSvg = document.getElementById('core-svg');
+  const coreTerm = document.getElementById('core-term');
+  const corePron = document.getElementById('core-pron');
+  const coreTargets = document.getElementById('core-targets');
+  const clearedUI = document.getElementById('cleared-ui');
+  const scoreUI = document.getElementById('score-ui');
+  const streakUI = document.getElementById('streak-ui');
+  const winModal = document.getElementById('win-modal');
+  const winSummary = document.getElementById('win-summary');
+
+  // Synthesized Web Audio
+  let actx = null;
+  function audio() {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  }
+  function sfxLaserGood() {
+    try {
+      audio();
+      [520, 780, 1040].forEach((f, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, actx.currentTime + i * 0.05);
+        g.gain.setValueAtTime(0.16, actx.currentTime + i * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + i * 0.05 + 0.22);
+        o.connect(g); g.connect(actx.destination);
+        o.start(actx.currentTime + i * 0.05); o.stop(actx.currentTime + i * 0.05 + 0.23);
+      });
+    } catch (e) {}
+  }
+  function sfxWrongBuzz() {
+    try {
+      audio();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(155, actx.currentTime);
+      o.frequency.linearRampToValueAtTime(68, actx.currentTime + 0.45);
+      g.gain.setValueAtTime(0.22, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.48);
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + 0.49);
+    } catch (e) {}
+  }
+
+  // Starfield
+  const stars = Array.from({ length: 85 }, () => ({
+    x: Math.random() * W, y: Math.random() * H, r: 0.8 + Math.random() * 1.8, tw: Math.random() * 6
+  }));
+
+  let mode = 'GAME';
+  let queue = [], currentCard = null;
+  let asteroids = [], lasers = [], shockwaves = [], particles = [], floaters = [];
+  let score = 0, streak = 0, shake = 0, hitsThisCard = 0, roundLocked = false;
+  let bannerMsg = '', bannerColor = '#fde047', bannerTimer = 0;
+
+  // Gamepad crosshair support
+  const padCursor = { active: false, x: CX + 220, y: CY, cooldown: 0 };
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function makeCraggyShape(points = 11) {
+    const verts = [];
+    for (let i = 0; i < points; i++) {
+      const ang = (i / points) * Math.PI * 2;
+      const rad = 0.84 + Math.random() * 0.24;
+      verts.push({ ang, rad });
+    }
+    return verts;
+  }
+
+  function spawnAsteroidsForCard(card) {
+    asteroids = [];
+    hitsThisCard = 0;
+    roundLocked = false;
+
+    coreSvg.innerHTML = card.svg;
+    coreTerm.textContent = card.word;
+    corePron.textContent = `${card.pron} • ${card.syllables}`;
+    coreTargets.textContent = `Blast 2 Correct Asteroids: 0 / 2`;
+
+    // 2 Correct answers (Definition + Example) + 4 Wrong answers (Non-example + 3 other cards)
+    const others = shuffle(CARDS.filter(c => c.id !== card.id)).slice(0, 3);
+    const pool = shuffle([
+      { text: card.def, correct: true },
+      { text: card.example, correct: true },
+      { text: card.nonExample, correct: false },
+      { text: others[0].def, correct: false },
+      { text: others[1].example, correct: false },
+      { text: others[2].def, correct: false }
+    ]);
+
+    const slots = [
+      { x: 185, y: 145 }, { x: 935, y: 145 },
+      { x: 175, y: 530 }, { x: 945, y: 530 },
+      { x: 560, y: 105 }, { x: 560, y: 580 }
+    ];
+
+    pool.forEach((item, idx) => {
+      const pos = slots[idx];
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 24 + Math.random() * 14;
+      asteroids.push({
+        x: pos.x + (Math.random() - 0.5) * 36,
+        y: pos.y + (Math.random() - 0.5) * 24,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        baseR: 78,
+        r: 78,
+        scale: 1,
+        rot: Math.random() * Math.PI * 2,
+        rotSpd: (Math.random() - 0.5) * 0.45,
+        text: item.text,
+        correct: item.correct,
+        verts: makeCraggyShape(11)
+      });
+    });
+  }
+
+  function startNewMission() {
+    queue = shuffle(CARDS.map((_, i) => i));
+    score = 0; streak = 0;
+    winModal.classList.add('hidden');
+    loadNextCard();
+    syncHUD();
+  }
+
+  function loadNextCard() {
+    if (queue.length === 0) {
+      winSummary.textContent = `Final Gold: ${score} 💎 | All 12 Genetics & Reproduction cards cleared!`;
+      winModal.classList.remove('hidden');
+      sfxLaserGood();
+      return;
+    }
+    currentCard = CARDS[queue[0]];
+    spawnAsteroidsForCard(currentCard);
+    syncHUD();
+  }
+
+  function syncHUD() {
+    clearedUI.textContent = `${CARDS.length - queue.length} / ${CARDS.length}`;
+    scoreUI.textContent = score;
+    streakUI.textContent = streak;
+  }
+
+  function explodeAsteroid(ast, isShockwaveKill = false) {
+    const emojis = isShockwaveKill ? ['💥', '🪨', '✨'] : ['💎', '🪙', '😄', '💎', '✨'];
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.3;
+      const s = 60 + Math.random() * 130;
+      particles.push({
+        x: ast.x, y: ast.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        life: 0.85, maxLife: 0.85, emoji: emojis[i % emojis.length]
+      });
+    }
+  }
+
+  function spawnPoopFlies(x, y) {
+    floaters.push({ x, y, timer: 1.55 });
+  }
+
+  function fireAtPoint(px, py) {
+    if (mode !== 'GAME' || roundLocked || !winModal.classList.contains('hidden')) return;
+    // Check topmost clicked asteroid
+    const idx = asteroids.findIndex(a => Math.hypot(px - a.x, py - a.y) <= a.r * 1.06);
+    if (idx === -1) return;
+
+    const hit = asteroids[idx];
+    if (hit.correct) {
+      sfxLaserGood();
+      lasers.push({ x1: CX, y1: CY, x2: hit.x, y2: hit.y, color: '#38bdf8', life: 0.25 });
+      shockwaves.push({ x: hit.x, y: hit.y, r: 20, maxR: 300, life: 0.45 });
+      explodeAsteroid(hit, false);
+      asteroids.splice(idx, 1);
+
+      // Blast nearby WRONG asteroids & shrink any swollen ones!
+      let blastedExtras = 0;
+      for (let i = asteroids.length - 1; i >= 0; i--) {
+        const other = asteroids[i];
+        if (!other.correct) {
+          const d = Math.hypot(other.x - hit.x, other.y - hit.y);
+          if (d < 300) {
+            explodeAsteroid(other, true);
+            asteroids.splice(i, 1);
+            blastedExtras++;
+          } else {
+            other.scale = Math.max(1, other.scale - 0.22);
+            other.r = other.baseR * other.scale;
+          }
+        }
+      }
+
+      hitsThisCard++;
+      streak++;
+      score += 150 + streak * 25 + blastedExtras * 50;
+      coreTargets.textContent = `Blast 2 Correct Asteroids: ${hitsThisCard} / 2`;
+      bannerMsg = blastedExtras > 0
+        ? `💎 DIRECT HIT! Shockwave vaporized ${blastedExtras} nearby trap asteroid${blastedExtras > 1 ? 's' : ''}!`
+        : `😄💎 PURE GOLD! Direct hit on ${currentCard.word}!`;
+      bannerColor = '#4ade80';
+      bannerTimer = 1.6;
+      syncHUD();
+
+      // Check if all correct asteroids for this term are cleared
+      if (!asteroids.some(a => a.correct)) {
+        roundLocked = true;
+        // Vaporize any remaining wrong rocks!
+        asteroids.forEach(rem => explodeAsteroid(rem, true));
+        asteroids = [];
+        queue.shift();
+        syncHUD();
+        setTimeout(loadNextCard, 950);
+      }
+    } else {
+      // WRONG ASTEROID HIT -> Poop + Skull + Flies & Wrong Asteroids GROW BIGGER!
+      sfxWrongBuzz();
+      shake = 14;
+      streak = 0;
+      lasers.push({ x1: CX, y1: CY, x2: hit.x, y2: hit.y, color: '#ef4444', life: 0.28 });
+      spawnPoopFlies(hit.x, hit.y);
+
+      asteroids.forEach(a => {
+        if (!a.correct) {
+          a.scale = Math.min(1.68, a.scale + 0.22);
+          a.r = a.baseR * a.scale;
+        }
+      });
+
+      bannerMsg = `💀💩 OOF! Wrong asteroid — all trap asteroids just grew BIGGER!`;
+      bannerColor = '#f87171';
+      bannerTimer = 2.0;
+      syncHUD();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const y = (e.clientY - rect.top) * (H / rect.height);
+    fireAtPoint(x, y);
+  });
+
+  function wrapLines(text, maxWidth) {
+    const words = text.split(' ');
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxWidth && cur) {
+        lines.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function update(dt) {
+    // Poll Xbox Gamepad if connected
+    const gp = (navigator.getGamepads ? navigator.getGamepads() : [])[0];
+    if (gp) {
+      if (Math.abs(gp.axes[0]) > 0.18 || Math.abs(gp.axes[1]) > 0.18) {
+        padCursor.active = true;
+        padCursor.x = Math.max(30, Math.min(W - 30, padCursor.x + gp.axes[0] * 420 * dt));
+        padCursor.y = Math.max(30, Math.min(H - 30, padCursor.y + gp.axes[1] * 420 * dt));
+      }
+      if (padCursor.cooldown > 0) padCursor.cooldown -= dt;
+      const fire = (gp.buttons[0] && gp.buttons[0].pressed) || (gp.buttons[7] && gp.buttons[7].value > 0.5);
+      if (fire && padCursor.cooldown <= 0) {
+        padCursor.active = true;
+        fireAtPoint(padCursor.x, padCursor.y);
+        padCursor.cooldown = 0.25;
+      }
+    }
+
+    if (shake > 0) shake = Math.max(0, shake - dt * 36);
+    if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
+
+    // Move & gently bounce asteroids off walls, center core, and each other
+    for (let i = 0; i < asteroids.length; i++) {
+      const a = asteroids[i];
+      a.x += a.vx * dt;
+      a.y += a.vy * dt;
+      a.rot += a.rotSpd * dt;
+
+      const pad = a.r + 8;
+      if (a.x < pad) { a.x = pad; a.vx = Math.abs(a.vx); }
+      if (a.x > W - pad) { a.x = W - pad; a.vx = -Math.abs(a.vx); }
+      if (a.y < pad) { a.y = pad; a.vy = Math.abs(a.vy); }
+      if (a.y > H - pad) { a.y = H - pad; a.vy = -Math.abs(a.vy); }
+
+      // Keep clear of Center Science Core
+      const dxC = a.x - CX, dyC = a.y - CY;
+      const distC = Math.hypot(dxC, dyC) || 1;
+      const minC = CORE_R + a.r + 10;
+      if (distC < minC) {
+        const nx = dxC / distC, ny = dyC / distC;
+        a.x = CX + nx * minC;
+        a.y = CY + ny * minC;
+        const dot = a.vx * nx + a.vy * ny;
+        if (dot < 0) { a.vx -= 2 * dot * nx; a.vy -= 2 * dot * ny; }
+      }
+    }
+
+    // Asteroid-to-asteroid separation so labels stay readable
+    for (let i = 0; i < asteroids.length; i++) {
+      for (let j = i + 1; j < asteroids.length; j++) {
+        const a = asteroids[i], b = asteroids[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const minD = a.r + b.r + 8;
+        if (dist < minD) {
+          const nx = dx / dist, ny = dy / dist;
+          const overlap = (minD - dist) * 0.5;
+          a.x -= nx * overlap; a.y -= ny * overlap;
+          b.x += nx * overlap; b.y += ny * overlap;
+          const tx = a.vx, ty = a.vy;
+          a.vx = b.vx; a.vy = b.vy;
+          b.vx = tx; b.vy = ty;
+        }
+      }
+    }
+
+    lasers = lasers.filter(l => (l.life -= dt) > 0);
+    shockwaves = shockwaves.filter(s => {
+      s.life -= dt;
+      s.r += (s.maxR - s.r) * dt * 8;
+      return s.life > 0;
+    });
+    particles = particles.filter(p => {
+      p.life -= dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      return p.life > 0;
+    });
+    floaters = floaters.filter(f => (f.timer -= dt) > 0);
+  }
+
+  function render(now) {
+    const t = now / 1000;
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    ctx.clearRect(0, 0, W, H);
+
+    // Twinkling deep-space stars
+    for (const s of stars) {
+      ctx.fillStyle = `rgba(226, 232, 240, ${0.35 + 0.45 * Math.sin(t * 2 + s.tw)})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Subtle orbit guide ring around center core
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(CX, CY, CORE_R + 6, 0, Math.PI * 2); ctx.stroke();
+
+    // Lasers
+    for (const l of lasers) {
+      ctx.strokeStyle = l.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(l.x1, l.y1); ctx.lineTo(l.x2, l.y2); ctx.stroke();
+    }
+
+    // Shockwaves
+    for (const s of shockwaves) {
+      ctx.strokeStyle = `rgba(74, 222, 128, ${s.life * 2})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Asteroids (rotating jagged polygon + horizontal crisp text!)
+    for (const a of asteroids) {
+      ctx.save();
+      ctx.translate(a.x, a.y);
+
+      ctx.save();
+      ctx.rotate(a.rot);
+      const swollen = a.scale > 1.05;
+      ctx.fillStyle = swollen ? '#4c1d24' : '#273244';
+      ctx.strokeStyle = swollen ? '#f87171' : '#94a3b8';
+      ctx.lineWidth = swollen ? 3.5 : 2.5;
+      ctx.beginPath();
+      a.verts.forEach((v, idx) => {
+        const vx = Math.cos(v.ang) * a.r * v.rad;
+        const vy = Math.sin(v.ang) * a.r * v.rad;
+        if (idx === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Readable horizontal text plate inside the rock
+      const fontSize = Math.round(13.5 * Math.min(1.22, a.scale));
+      ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const lines = wrapLines(a.text, a.r * 1.52);
+      const lh = fontSize * 1.22;
+      const startY = -((lines.length - 1) * lh) / 2;
+      lines.forEach((ln, i) => {
+        ctx.strokeStyle = 'rgba(6, 9, 19, 0.9)';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ln, 0, startY + i * lh);
+        ctx.fillText(ln, 0, startY + i * lh);
+      });
+      ctx.restore();
+    }
+
+    // Gold/Diamond/Smiley burst particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.font = '28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.emoji, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // Wrong-hit Poop + Skull + Swarming Flies FX
+    for (const f of floaters) {
+      ctx.font = '52px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('💀💩', f.x, f.y);
+      ctx.font = '24px sans-serif';
+      for (let k = 0; k < 5; k++) {
+        const ang = t * 6.5 + k * 1.25;
+        const fx = f.x + Math.cos(ang) * 48;
+        const fy = f.y + Math.sin(ang * 1.4) * 32 - 12;
+        ctx.fillText('🪰', fx, fy);
+      }
+    }
+
+    // Xbox crosshair if active
+    if (padCursor.active) {
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(padCursor.x, padCursor.y, 18, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Top feedback banner
+    if (bannerTimer > 0 && bannerMsg) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.fillRect(CX - 320, 12, 640, 36);
+      ctx.strokeStyle = bannerColor; ctx.lineWidth = 2;
+      ctx.strokeRect(CX - 320, 12, 640, 36);
+      ctx.fillStyle = bannerColor; ctx.font = '800 16px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(bannerMsg, CX, 35);
+    }
+    ctx.restore();
+  }
+
+  // STUDY FLASHCARDS MODE LOGIC
+  let fcIndex = 0, fcFlipped = false;
+  const gameStage = document.getElementById('game-stage');
+  const studyStage = document.getElementById('study-stage');
+  const modeGameBtn = document.getElementById('mode-game-btn');
+  const modeStudyBtn = document.getElementById('mode-study-btn');
+  const fcSideBadge = document.getElementById('fc-side-badge');
+  const fcCountBadge = document.getElementById('fc-count-badge');
+  const fcContent = document.getElementById('fc-content');
+
+  function renderStudyCard() {
+    const c = CARDS[fcIndex];
+    fcCountBadge.textContent = `Card ${fcIndex + 1} of ${CARDS.length}`;
+    if (!fcFlipped) {
+      fcSideBadge.textContent = 'FRONT • TAP CARD TO FLIP';
+      fcContent.innerHTML = `
+        <div id="fc-art">${c.svg}</div>
+        <div class="fc-word">${c.word}</div>
+        <div class="fc-meta">${c.pron} • ${c.syllables}</div>
+        <p style="color:#cbd5e1; font-size:16px; margin-top:6px;"><em>Image Cue: ${c.cue}</em></p>
+      `;
+    } else {
+      fcSideBadge.textContent = 'BACK • DEFINITION & EXAMPLES';
+      fcContent.innerHTML = `
+        <div class="fc-word" style="font-size:26px;">${c.word}</div>
+        <div class="fc-meta">${c.pos} • ${c.syllables} • ${c.pron}</div>
+        <div class="fc-detail"><strong>Definition:</strong> ${c.def}</div>
+        <div class="fc-detail"><strong>✅ ${c.example}</strong></div>
+        <div class="fc-detail" style="color:#fca5a5;"><strong>❌ Non-example:</strong> ${c.nonExample}</div>
+      `;
+    }
+  }
+
+  modeGameBtn.onclick = () => {
+    mode = 'GAME';
+    modeGameBtn.classList.add('active'); modeStudyBtn.classList.remove('active');
+    studyStage.classList.add('hidden'); gameStage.classList.remove('hidden');
+  };
+  modeStudyBtn.onclick = () => {
+    mode = 'STUDY';
+    modeStudyBtn.classList.add('active'); modeGameBtn.classList.remove('active');
+    gameStage.classList.add('hidden'); studyStage.classList.remove('hidden');
+    renderStudyCard();
+  };
+
+  document.getElementById('flashcard-box').onclick = () => { fcFlipped = !fcFlipped; renderStudyCard(); };
+  document.getElementById('flip-fc-btn').onclick = () => { fcFlipped = !fcFlipped; renderStudyCard(); };
+  document.getElementById('prev-fc-btn').onclick = () => { fcIndex = (fcIndex - 1 + CARDS.length) % CARDS.length; fcFlipped = false; renderStudyCard(); };
+  document.getElementById('next-fc-btn').onclick = () => { fcIndex = (fcIndex + 1) % CARDS.length; fcFlipped = false; renderStudyCard(); };
+  document.getElementById('reset-btn').onclick = startNewMission;
+  document.getElementById('replay-btn').onclick = startNewMission;
+
+  window.addEventListener('keydown', (e) => {
+    if (mode === 'STUDY') {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); fcFlipped = !fcFlipped; renderStudyCard(); }
+      if (e.key === 'ArrowRight') { fcIndex = (fcIndex + 1) % CARDS.length; fcFlipped = false; renderStudyCard(); }
+      if (e.key === 'ArrowLeft') { fcIndex = (fcIndex - 1 + CARDS.length) % CARDS.length; fcFlipped = false; renderStudyCard(); }
+    }
+  });
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (mode === 'GAME') {
+      update(dt);
+      render(now);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  startNewMission();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

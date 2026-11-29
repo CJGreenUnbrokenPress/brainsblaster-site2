@@ -1,0 +1,2361 @@
+/* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { CARDS, FlashcardData, MODULE_CONFIG } from './data/cards';
+import { DoorId, IN_GAME_FIELD_CLUE } from './data/doors';
+import ThreeDoorsHub from './components/ThreeDoorsHub';
+import { auth, signInWithGooglePopup } from './firebase';
+import {
+  createLiveSession,
+  finishLiveSession,
+  isValidInitials,
+  LiveSessionEntry,
+  PlayScoreEntry,
+  recordPlayScore,
+  sanitizeInitialsInput,
+  subscribeLiveSessions,
+  subscribeTop50Scores,
+  updateLiveSessionHeartbeat,
+} from './services/leaderboard';
+import {
+  sfxClusterBonus,
+  sfxCoreGrind,
+  sfxCountdownTick,
+  sfxHullReset,
+  sfxLaserGood,
+  sfxTimeUp,
+  sfxWrongBuzz,
+} from './utils/audio';
+
+const W = 1120;
+const H = 680;
+const CX = W / 2;
+const CY = H / 2;
+const CORE_R = 136;
+const SHIELD_DURATION = 10.0;
+const CORE_GRAVITY = 16.5;
+const MAX_ASTEROID_SPEED = 92;
+const WRONG_HIT_GOLD_PENALTY = 100;
+const ROUND_DURATION = 120;
+const MAX_WRONG_ANSWERS = 25;
+
+enum AppMode {
+  GAME = 'GAME',
+  STUDY = 'STUDY',
+}
+
+enum LeaderboardTab {
+  TOP50 = 'TOP50',
+  TOP10 = 'TOP10',
+  LIVE = 'LIVE',
+}
+
+interface Vertex {
+  ang: number;
+  rad: number;
+}
+
+interface Asteroid {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  rot: number;
+  rotSpd: number;
+  text: string;
+  correct: boolean;
+  verts: Vertex[];
+  grindTimer: number;
+  grindDir: number;
+  grindCooldown: number;
+}
+
+interface Laser {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  color: string;
+  life: number;
+}
+
+interface Shockwave {
+  x: number;
+  y: number;
+  r: number;
+  maxR: number;
+  life: number;
+  color?: string;
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  emoji: string;
+  size?: number;
+}
+
+interface Floater {
+  x: number;
+  y: number;
+  timer: number;
+  kind: 'miss' | 'grind' | 'cluster';
+  label?: string;
+  stepIndex?: number;
+}
+
+interface Star {
+  x: number;
+  y: number;
+  r: number;
+  tw: number;
+}
+
+interface GameSimState {
+  queue: number[];
+  currentCard: FlashcardData;
+  asteroids: Asteroid[];
+  lasers: Laser[];
+  shockwaves: Shockwave[];
+  particles: Particle[];
+  floaters: Floater[];
+  score: number;
+  streak: number;
+  bestStreak: number;
+  cardsClearedTotal: number;
+  wrongHits: number;
+  timeLeft: number;
+  lastDisplaySec: number;
+  shake: number;
+  shieldTimer: number;
+  coreGrindFlash: number;
+  hitsThisCard: number;
+  roundLocked: boolean;
+  isWon: boolean;
+  bannerMsg: string;
+  bannerColor: string;
+  bannerTimer: number;
+  padCursor: {
+    active: boolean;
+    x: number;
+    y: number;
+    cooldown: number;
+    navCooldown: number;
+  };
+}
+
+function LifeBarSvg({
+  livesLeft,
+  maxLives,
+}: {
+  livesLeft: number;
+  maxLives: number;
+}) {
+  const activeColor =
+    livesLeft > 16 ? '#4ade80' : livesLeft > 8 ? '#facc15' : '#ef4444';
+
+  return (
+    <svg viewBox="0 0 150 14" className="life-bar-svg" aria-hidden="true" focusable="false">
+      {Array.from({ length: maxLives }, (_, idx) => {
+        const filled = idx < livesLeft;
+        return (
+          <rect
+            key={idx}
+            x={(1.5 + idx * 5.92).toFixed(2)}
+            y="2"
+            width="4.4"
+            height="10"
+            rx="1.2"
+            fill={filled ? activeColor : '#0b1120'}
+            stroke={filled ? 'rgba(255,255,255,0.22)' : '#334155'}
+            strokeWidth="0.6"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function formatCountdown(sec: number): string {
+  const clamped = Math.max(0, sec);
+  const mins = Math.floor(clamped / 60);
+  const rem = clamped % 60;
+  return `${mins}:${rem.toString().padStart(2, '0')}`;
+}
+
+function getTimerPhaseClass(displaySec: number): string {
+  if (displaySec > 60) return 'timer-green';
+  if (displaySec > 30) return 'timer-yellow';
+  if (displaySec > 15) return 'timer-red';
+  return 'timer-blink-red';
+}
+
+function CountdownClockIcon({
+  remainingSec,
+  totalSec,
+}: {
+  remainingSec: number;
+  totalSec: number;
+}) {
+  const ratio = Math.max(0, Math.min(1, remainingSec / totalSec));
+  const elapsedAngle = (1 - ratio) * Math.PI * 2;
+  const handX = 12 + Math.sin(elapsedAngle) * 6.4;
+  const handY = 13 - Math.cos(elapsedAngle) * 6.4;
+
+  // Pie-wedge path representing remaining time on the clock face
+  const r = 7.4;
+  const endAng = -Math.PI / 2 + elapsedAngle;
+  const startX = 12 + Math.cos(endAng) * r;
+  const startY = 13 + Math.sin(endAng) * r;
+  const largeArc = ratio > 0.5 ? 1 : 0;
+  const wedgePath =
+    ratio >= 0.999
+      ? `M 12 ${13 - r} A ${r} ${r} 0 1 1 11.99 ${13 - r} Z`
+      : ratio <= 0.001
+        ? ''
+        : `M 12 13 L ${startX.toFixed(2)} ${startY.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 12 ${13 - r} Z`;
+
+  return (
+    <svg viewBox="0 0 24 24" className="clock-icon" aria-hidden="true" focusable="false">
+      {/* Stopwatch top button & ears */}
+      <line x1="9.5" y1="2" x2="14.5" y2="2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+      <line x1="12" y1="2" x2="12" y2="4.2" stroke="currentColor" strokeWidth="2.1" />
+      <line x1="18.2" y1="5.2" x2="19.8" y2="3.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      {/* Outer clock bezel */}
+      <circle cx="12" cy="13" r="9.2" fill="rgba(6, 9, 19, 0.55)" stroke="currentColor" strokeWidth="2.1" />
+      {/* Remaining-time sweep sector */}
+      {wedgePath && <path d={wedgePath} fill="currentColor" opacity="0.28" />}
+      {/* Sweeping countdown hand */}
+      <line
+        x1="12"
+        y1="13"
+        x2={handX.toFixed(2)}
+        y2={handY.toFixed(2)}
+        stroke="currentColor"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <circle cx="12" cy="13" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeCraggyShape(points = 11): Vertex[] {
+  const verts: Vertex[] = [];
+  for (let i = 0; i < points; i++) {
+    const ang = (i / points) * Math.PI * 2;
+    const rad = 0.84 + Math.random() * 0.24;
+    verts.push({ ang, rad });
+  }
+  return verts;
+}
+
+function calcUnevenGrindPenalty(totalGold: number): { penalty: number; pctLabel: string } {
+  // Compute an unpredictable odd ("uneven") integer representing 5% to 15% of total gold.
+  // When gold is < 20 (e.g. 0 at mission start), use a 100-gold baseline so an uneven 5..15 penalty still applies.
+  const base = totalGold >= 20 ? totalGold : 100;
+  const pct = 0.05 + Math.random() * 0.1;
+  const minBound = Math.max(1, Math.floor(base * 0.05));
+  const maxBound = Math.max(minBound + 2, Math.ceil(base * 0.15));
+
+  // Collect all odd ("uneven") integers in [minBound, maxBound]
+  const oddCandidates: number[] = [];
+  for (let v = minBound; v <= maxBound; v++) {
+    if (v % 2 !== 0) {
+      oddCandidates.push(v);
+    }
+  }
+
+  let penalty: number;
+  if (oddCandidates.length > 0) {
+    penalty = oddCandidates[Math.floor(Math.random() * oddCandidates.length)];
+  } else {
+    const raw = Math.max(1, Math.round(base * pct));
+    penalty = raw % 2 !== 0 ? raw : raw + 1;
+  }
+
+  const shownPct =
+    totalGold >= 20
+      ? Math.max(5, Math.min(15, Math.round((penalty / totalGold) * 100)))
+      : Math.max(5, Math.min(15, Math.round((penalty / 100) * 100)));
+
+  return {
+    penalty,
+    pctLabel: `${shownPct}%`,
+  };
+}
+
+function GoldCoinPilesIcon({ className }: { className?: string }) {
+  const gradId = useId();
+
+  const renderStack = (cx: number, baseY: number, count: number, rx: number, ry: number) => {
+    const coins: React.ReactNode[] = [];
+    const stepY = 3.1;
+    const rimH = 2.0;
+    for (let i = 0; i < count; i++) {
+      const cy = baseY - i * stepY;
+      coins.push(
+        <g key={`${cx}-${i}`}>
+          <path
+            d={`M ${cx - rx} ${cy} L ${cx - rx} ${cy + rimH} A ${rx} ${ry} 0 0 0 ${cx + rx} ${cy + rimH} L ${cx + rx} ${cy} Z`}
+            fill="#b45309"
+            stroke="#78350f"
+            strokeWidth="0.85"
+          />
+          <ellipse
+            cx={cx}
+            cy={cy}
+            rx={rx}
+            ry={ry}
+            fill={`url(#${gradId})`}
+            stroke="#92400e"
+            strokeWidth="0.85"
+          />
+          <ellipse
+            cx={cx}
+            cy={cy - 0.15}
+            rx={rx * 0.68}
+            ry={ry * 0.58}
+            fill="none"
+            stroke="#fef08a"
+            strokeWidth="0.65"
+            opacity="0.85"
+          />
+        </g>
+      );
+    }
+    return coins;
+  };
+
+  return (
+    <svg
+      viewBox="0 0 38 28"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="50%" stopColor="#fbbf24" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+      </defs>
+      {/* Left pile of gold coins (3 stacked) */}
+      {renderStack(9.2, 22.2, 3, 6.6, 2.5)}
+      {/* Right pile of gold coins (4 stacked) */}
+      {renderStack(28.8, 22.2, 4, 6.6, 2.5)}
+      {/* Center tall pile of gold coins (5 stacked) */}
+      {renderStack(19.0, 23.8, 5, 7.2, 2.7)}
+      {/* Gleaming sparkle at crest of coin piles */}
+      <path
+        d="M 19 2.2 L 19.8 4.4 L 22 5.2 L 19.8 6.0 L 19 8.2 L 18.2 6.0 L 16 5.2 L 18.2 4.4 Z"
+        fill="#fef9c3"
+      />
+    </svg>
+  );
+}
+
+function drawCanvasCoinPile(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scale = 1
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  const drawStack = (sx: number, baseY: number, count: number, rx: number, ry: number) => {
+    const step = 3.2;
+    const rim = 2.0;
+    for (let i = 0; i < count; i++) {
+      const y = baseY - i * step;
+      // 3D coin cylinder edge
+      ctx.beginPath();
+      ctx.moveTo(sx - rx, y);
+      ctx.lineTo(sx - rx, y + rim);
+      ctx.ellipse(sx, y + rim, rx, ry, 0, Math.PI, 0, true);
+      ctx.lineTo(sx + rx, y);
+      ctx.closePath();
+      ctx.fillStyle = '#b45309';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#78350f';
+      ctx.stroke();
+
+      // Coin top face
+      ctx.beginPath();
+      ctx.ellipse(sx, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+      ctx.lineWidth = 0.95;
+      ctx.strokeStyle = '#92400e';
+      ctx.stroke();
+
+      // Specular inner rim highlight
+      ctx.beginPath();
+      ctx.ellipse(sx - 0.6, y - 0.3, rx * 0.58, ry * 0.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef08a';
+      ctx.fill();
+    }
+  };
+
+  drawStack(-7.5, 5.5, 2, 5.2, 2.1);
+  drawStack(7.5, 5.5, 3, 5.2, 2.1);
+  drawStack(0, 7.0, 4, 5.8, 2.3);
+
+  ctx.restore();
+}
+
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const test = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(test).width > maxWidth && cur) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function buildAsteroidsForCard(card: FlashcardData, excludeWrongTexts?: Set<string>): Asteroid[] {
+  // Gather all possible wrong distractors across the deck + card's non-example
+  const allWrongCandidates: string[] = [card.nonExample];
+  for (const other of CARDS) {
+    if (other.id !== card.id) {
+      allWrongCandidates.push(other.def, other.example);
+    }
+  }
+
+  // Prefer fresh wrong options that weren't just shown before a miss-hit
+  const freshWrong = excludeWrongTexts
+    ? allWrongCandidates.filter((txt) => !excludeWrongTexts.has(txt))
+    : allWrongCandidates;
+  const wrongSource = freshWrong.length >= 4 ? freshWrong : allWrongCandidates;
+  const chosenWrong = shuffle(Array.from(new Set(wrongSource))).slice(0, 4);
+
+  // Always 2 Correct answers + 4 Wrong answers, shuffled into new positions
+  const pool = shuffle([
+    { text: card.def, correct: true },
+    { text: card.example, correct: true },
+    ...chosenWrong.map((text) => ({ text, correct: false })),
+  ]);
+
+  // Outer perimeter slots well clear of the center shield so gravity pulls them in gradually
+  const slots = shuffle([
+    { x: 162, y: 132 },
+    { x: 958, y: 132 },
+    { x: 162, y: 548 },
+    { x: 958, y: 548 },
+    { x: 352, y: 102 },
+    { x: 768, y: 578 },
+  ]);
+
+  return pool.map((item, idx) => {
+    const pos = slots[idx];
+    const x = pos.x + (Math.random() - 0.5) * 24;
+    const y = pos.y + (Math.random() - 0.5) * 18;
+
+    // Give each asteroid a gentle orbital/tangential drift so low-level gravity spirals it inward
+    const dx = x - CX;
+    const dy = y - CY;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const orbitDir = Math.random() < 0.5 ? 1 : -1;
+    const tx = -ny * orbitDir;
+    const ty = nx * orbitDir;
+    const tangSpd = 24 + Math.random() * 14;
+    const radDrift = (Math.random() - 0.55) * 10;
+
+    return {
+      x,
+      y,
+      vx: tx * tangSpd + nx * radDrift,
+      vy: ty * tangSpd + ny * radDrift,
+      r: 76,
+      rot: Math.random() * Math.PI * 2,
+      rotSpd: (Math.random() - 0.5) * 0.45,
+      text: item.text,
+      correct: item.correct,
+      verts: makeCraggyShape(11),
+      grindTimer: 0,
+      grindDir: orbitDir,
+      grindCooldown: 0,
+    };
+  });
+}
+
+export default function App() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const nextCardTimeoutRef = useRef<number | null>(null);
+  const starsRef = useRef<Star[]>(
+    Array.from({ length: 85 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 0.8 + Math.random() * 1.8,
+      tw: Math.random() * 6,
+    }))
+  );
+
+  const [mode, setMode] = useState<AppMode>(AppMode.GAME);
+  const modeRef = useRef<AppMode>(AppMode.GAME);
+  modeRef.current = mode;
+
+  // HUD & Center Core UI state
+  const [currentCard, setCurrentCard] = useState<FlashcardData>(CARDS[0]);
+  const [hitsThisCard, setHitsThisCard] = useState<number>(0);
+  const [clearedCount, setClearedCount] = useState<number>(0);
+  const [score, setScore] = useState<number>(0);
+  const [streak, setStreak] = useState<number>(0);
+  const [bestStreak, setBestStreak] = useState<number>(0);
+  const [wrongHits, setWrongHits] = useState<number>(0);
+  const [displaySeconds, setDisplaySeconds] = useState<number>(ROUND_DURATION);
+  const [isWon, setIsWon] = useState<boolean>(false);
+
+  // Study Flashcards UI state
+  const [fcIndex, setFcIndex] = useState<number>(0);
+  const [fcFlipped, setFcFlipped] = useState<boolean>(false);
+
+  // Firebase Auth, Score Recording & Global High Scores Modal state
+  const [authReady, setAuthReady] = useState<boolean>(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [showHighScores, setShowHighScores] = useState<boolean>(false);
+  const showHighScoresRef = useRef<boolean>(false);
+  showHighScoresRef.current = showHighScores;
+
+  const [showStartScreen, setShowStartScreen] = useState<boolean>(true);
+  const showStartScreenRef = useRef<boolean>(true);
+  showStartScreenRef.current = showStartScreen;
+
+  const [activeDoorId, setActiveDoorId] = useState<DoorId | null>(null);
+  const activeDoorIdRef = useRef<DoorId | null>(null);
+  activeDoorIdRef.current = activeDoorId;
+
+  const [showFieldClue, setShowFieldClue] = useState<boolean>(false);
+  const [showRoundClue, setShowRoundClue] = useState<boolean>(false);
+
+  const [lbTab, setLbTab] = useState<LeaderboardTab>(LeaderboardTab.TOP50);
+  const [top50Scores, setTop50Scores] = useState<PlayScoreEntry[]>([]);
+  const [liveSessions, setLiveSessions] = useState<LiveSessionEntry[]>([]);
+  const [initialsInput, setInitialsInput] = useState<string>(() => {
+    try {
+      const saved = window.localStorage.getItem(`${MODULE_CONFIG.moduleId}_pilot_initials`);
+      return saved ? sanitizeInitialsInput(saved) : '';
+    } catch {
+      return '';
+    }
+  });
+  const initialsRef = useRef<string>(initialsInput);
+  initialsRef.current = initialsInput;
+
+  const [isSubmittingScore, setIsSubmittingScore] = useState<boolean>(false);
+  const [scoreRecordedId, setScoreRecordedId] = useState<string | null>(null);
+  const scoreRecordedIdRef = useRef<string | null>(null);
+  scoreRecordedIdRef.current = scoreRecordedId;
+  const [recordError, setRecordError] = useState<string>('');
+
+  const liveSessionIdRef = useRef<string | null>(null);
+  const liveSessionCreatingRef = useRef<boolean>(false);
+
+  const simRef = useRef<GameSimState>({
+    queue: [],
+    currentCard: CARDS[0],
+    asteroids: [],
+    lasers: [],
+    shockwaves: [],
+    particles: [],
+    floaters: [],
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    cardsClearedTotal: 0,
+    wrongHits: 0,
+    timeLeft: ROUND_DURATION,
+    lastDisplaySec: ROUND_DURATION,
+    shake: 0,
+    shieldTimer: SHIELD_DURATION,
+    coreGrindFlash: 0,
+    hitsThisCard: 0,
+    roundLocked: false,
+    isWon: false,
+    bannerMsg: '',
+    bannerColor: '#fde047',
+    bannerTimer: 0,
+    padCursor: {
+      active: false,
+      x: CX + 220,
+      y: CY,
+      cooldown: 0,
+      navCooldown: 0,
+    },
+  });
+
+  const closeCurrentLiveSession = useCallback(() => {
+    const activeId = liveSessionIdRef.current;
+    if (!activeId) return;
+    liveSessionIdRef.current = null;
+    const s = simRef.current;
+    finishLiveSession(activeId, {
+      initials: initialsRef.current || 'PLT',
+      score: s.score,
+      cardsCleared: s.cardsClearedTotal,
+      streak: s.streak,
+    }).catch(() => {});
+  }, []);
+
+  const syncReactHUD = useCallback(() => {
+    const s = simRef.current;
+    setCurrentCard(s.currentCard);
+    setHitsThisCard(s.hitsThisCard);
+    setClearedCount(s.cardsClearedTotal);
+    setScore(s.score);
+    setStreak(s.streak);
+    setBestStreak(s.bestStreak);
+    setWrongHits(s.wrongHits);
+    setDisplaySeconds(s.lastDisplaySec);
+    setIsWon(s.isWon);
+  }, []);
+
+  const loadNextCard = useCallback(() => {
+    const s = simRef.current;
+    if (s.isWon || s.timeLeft <= 0) {
+      return;
+    }
+    if (s.queue.length === 0) {
+      // Player cleared all 12 cards with time still on the clock — reshuffle a new wave for more Gold!
+      s.queue = shuffle(CARDS.map((_, i) => i));
+      if (s.cardsClearedTotal > 0) {
+        s.bannerMsg = '🌟 ALL 12 CLEARED! Deck reshuffled — keep stacking Gold before 0:00!';
+        s.bannerColor = '#38bdf8';
+        s.bannerTimer = 2.3;
+      }
+    }
+    const nextCard = CARDS[s.queue[0]];
+    s.currentCard = nextCard;
+    s.asteroids = buildAsteroidsForCard(nextCard);
+    s.shieldTimer = SHIELD_DURATION;
+    s.coreGrindFlash = 0;
+    s.hitsThisCard = 0;
+    s.roundLocked = false;
+    syncReactHUD();
+  }, [syncReactHUD]);
+
+  const startNewMission = useCallback(
+    (reason: 'init' | 'manual' | 'hull_breach' = 'manual') => {
+      if (nextCardTimeoutRef.current !== null) {
+        window.clearTimeout(nextCardTimeoutRef.current);
+        nextCardTimeoutRef.current = null;
+      }
+      closeCurrentLiveSession();
+
+      const s = simRef.current;
+      s.queue = shuffle(CARDS.map((_, i) => i));
+      s.score = 0;
+      s.streak = 0;
+      s.bestStreak = 0;
+      s.cardsClearedTotal = 0;
+      s.wrongHits = 0;
+      s.timeLeft = ROUND_DURATION;
+      s.lastDisplaySec = ROUND_DURATION;
+      s.shake = reason === 'hull_breach' ? 22 : 0;
+      s.shieldTimer = SHIELD_DURATION;
+      s.coreGrindFlash = 0;
+      s.lasers = [];
+      s.shockwaves = [];
+      s.particles = [];
+      s.floaters = [];
+      s.bannerMsg =
+        reason === 'hull_breach'
+          ? `💥 HULL BREACHED! ${MAX_WRONG_ANSWERS} Wrong Answers — Game Reset to 2:00 & 0 Gold!`
+          : '';
+      s.bannerColor = reason === 'hull_breach' ? '#ef4444' : '#fde047';
+      s.bannerTimer = reason === 'hull_breach' ? 3.2 : 0;
+      s.isWon = false;
+      s.roundLocked = false;
+
+      setScoreRecordedId(null);
+      setRecordError('');
+      setShowHighScores(false);
+      if (reason !== 'init') {
+        setShowStartScreen(false);
+      }
+      setMode(AppMode.GAME);
+      loadNextCard();
+    },
+    [closeCurrentLiveSession, loadNextCard]
+  );
+
+  const explodeAsteroid = useCallback(
+    (ast: Asteroid, burstMode: 'gold' | 'cluster' | 'shockwave' | 'scramble' = 'gold') => {
+      const emojis =
+        burstMode === 'scramble'
+          ? ['🪨', '💨', '✨']
+          : burstMode === 'shockwave'
+            ? ['💥', '🪨', '✨']
+            : burstMode === 'cluster'
+              ? ['🪙', '💥', '🪙', '✨']
+              : ['🪙', '🪙', '😄', '🪙', '✨'];
+      const count = burstMode === 'scramble' ? 8 : 12;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+        const spd = 60 + Math.random() * 130;
+        simRef.current.particles.push({
+          x: ast.x,
+          y: ast.y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life: 0.85,
+          maxLife: 0.85,
+          emoji: emojis[i % emojis.length],
+          size: 28,
+        });
+      }
+    },
+    []
+  );
+
+  const fireAtPoint = useCallback(
+    (px: number, py: number) => {
+      const s = simRef.current;
+      if (
+        modeRef.current !== AppMode.GAME ||
+        showStartScreenRef.current ||
+        showHighScoresRef.current ||
+        s.roundLocked ||
+        s.isWon
+      ) {
+        return;
+      }
+
+      // Check topmost clicked asteroid
+      const idx = s.asteroids.findIndex((a) => Math.hypot(px - a.x, py - a.y) <= a.r * 1.06);
+      if (idx === -1) return;
+
+      const hit = s.asteroids[idx];
+      if (hit.correct) {
+        sfxLaserGood();
+        s.lasers.push({ x1: CX, y1: CY, x2: hit.x, y2: hit.y, color: '#38bdf8', life: 0.25 });
+        s.shockwaves.push({ x: hit.x, y: hit.y, r: 20, maxR: 300, life: 0.45 });
+        explodeAsteroid(hit, 'gold');
+        s.asteroids.splice(idx, 1);
+
+        // Collect nearby WRONG asteroids crushed within the 300px blast circle
+        const crushedTargets: { ast: Asteroid; dist: number }[] = [];
+        for (let i = s.asteroids.length - 1; i >= 0; i--) {
+          const other = s.asteroids[i];
+          if (!other.correct) {
+            const d = Math.hypot(other.x - hit.x, other.y - hit.y);
+            if (d < 300) {
+              crushedTargets.push({ ast: other, dist: d });
+              s.asteroids.splice(i, 1);
+            }
+          }
+        }
+
+        // Sort closest-first so bonus doubles with each crushed wrong answer: +100, +200, +400, +800
+        crushedTargets.sort((a, b) => a.dist - b.dist);
+
+        let clusterBonusTotal = 0;
+        const stepLabels: string[] = [];
+        crushedTargets.forEach(({ ast }, k) => {
+          const stepBonus = 100 * Math.pow(2, k);
+          clusterBonusTotal += stepBonus;
+          stepLabels.push(`+${stepBonus}`);
+          explodeAsteroid(ast, 'cluster');
+          s.shockwaves.push({
+            x: ast.x,
+            y: ast.y,
+            r: 14,
+            maxR: 98,
+            life: 0.4,
+            color: '#fbbf24',
+          });
+          s.floaters.push({
+            x: ast.x,
+            y: ast.y,
+            timer: 1.65,
+            kind: 'cluster',
+            label: `+${stepBonus}`,
+            stepIndex: k,
+          });
+        });
+
+        if (crushedTargets.length > 0) {
+          sfxClusterBonus(crushedTargets.length);
+        }
+
+        s.hitsThisCard++;
+        s.streak++;
+        if (s.streak > s.bestStreak) {
+          s.bestStreak = s.streak;
+        }
+        s.score += 150 + s.streak * 25 + clusterBonusTotal;
+        s.bannerMsg =
+          crushedTargets.length > 1
+            ? `🪙 CLUSTER CRUSH x${crushedTargets.length}! ${stepLabels.join(' ')} = +${clusterBonusTotal} Bonus Gold!`
+            : crushedTargets.length === 1
+              ? `🪙 CLUSTER CRUSH! +100 Bonus Gold for crushing 1 trap asteroid!`
+              : `😄🪙 PURE GOLD! Direct hit on ${s.currentCard.word}!`;
+        s.bannerColor = crushedTargets.length > 0 ? '#fde047' : '#4ade80';
+        s.bannerTimer = crushedTargets.length > 0 ? 2.25 : 1.6;
+        syncReactHUD();
+
+        // Check if all correct asteroids for this term are cleared
+        if (!s.asteroids.some((a) => a.correct)) {
+          s.roundLocked = true;
+          s.cardsClearedTotal++;
+          // Vaporize any remaining distant wrong rocks outside the blast circle
+          s.asteroids.forEach((rem) => explodeAsteroid(rem, 'shockwave'));
+          s.asteroids = [];
+          s.queue.shift();
+          syncReactHUD();
+          nextCardTimeoutRef.current = window.setTimeout(() => {
+            nextCardTimeoutRef.current = null;
+            loadNextCard();
+          }, 950);
+        }
+      } else {
+        // WRONG ASTEROID HIT -> Increment wrong-answer counter on the 25-hit Life Bar!
+        s.wrongHits++;
+
+        if (s.wrongHits >= MAX_WRONG_ANSWERS) {
+          // 25th Wrong Answer -> Life bar depleted, reset entire game!
+          sfxHullReset();
+          s.asteroids.forEach((a) => explodeAsteroid(a, 'scramble'));
+          startNewMission('hull_breach');
+          return;
+        }
+
+        // Otherwise: Gold penalty, erase streak, and scramble/reset all 6 asteroids
+        // with fresh options (2 correct + 4 wrong) WITHOUT revealing right/wrong answers!
+        sfxWrongBuzz();
+        s.shake = 14;
+        s.streak = 0;
+        s.score -= WRONG_HIT_GOLD_PENALTY;
+        s.hitsThisCard = 0;
+        s.roundLocked = true;
+
+        s.lasers.push({ x1: CX, y1: CY, x2: hit.x, y2: hit.y, color: '#ef4444', life: 0.28 });
+        s.floaters.push({
+          x: hit.x,
+          y: hit.y,
+          timer: 1.55,
+          kind: 'miss',
+          label: `-${WRONG_HIT_GOLD_PENALTY}`,
+        });
+
+        const previousWrongTexts = new Set(
+          s.asteroids.filter((a) => !a.correct).map((a) => a.text)
+        );
+
+        // Puff all asteroids uniformly so right & wrong answers are never revealed
+        s.asteroids.forEach((a) => explodeAsteroid(a, 'scramble'));
+        s.asteroids = [];
+
+        const livesLeft = MAX_WRONG_ANSWERS - s.wrongHits;
+        s.bannerMsg = `💀💩 MISS-HIT! -${WRONG_HIT_GOLD_PENALTY} Gold • Life ${livesLeft}/${MAX_WRONG_ANSWERS} — Asteroids Scrambled!`;
+        s.bannerColor = '#f87171';
+        s.bannerTimer = 2.2;
+        syncReactHUD();
+
+        if (nextCardTimeoutRef.current !== null) {
+          window.clearTimeout(nextCardTimeoutRef.current);
+        }
+        const cardToReset = s.currentCard;
+        nextCardTimeoutRef.current = window.setTimeout(() => {
+          nextCardTimeoutRef.current = null;
+          s.asteroids = buildAsteroidsForCard(cardToReset, previousWrongTexts);
+          s.shieldTimer = SHIELD_DURATION;
+          s.coreGrindFlash = 0;
+          s.hitsThisCard = 0;
+          s.roundLocked = false;
+          syncReactHUD();
+        }, 420);
+      }
+    },
+    [explodeAsteroid, loadNextCard, startNewMission, syncReactHUD]
+  );
+
+  // Firebase Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
+
+  // Subscribe to Global Top 50 Scores & Live Sessions once authenticated
+  useEffect(() => {
+    if (!authReady || !authUser) {
+      setTop50Scores([]);
+      setLiveSessions([]);
+      return;
+    }
+    const unsubScores = subscribeTop50Scores((scores) => {
+      setTop50Scores(scores);
+    });
+    const unsubLive = subscribeLiveSessions((sessions) => {
+      setLiveSessions(sessions);
+    });
+    return () => {
+      unsubScores();
+      unsubLive();
+    };
+  }, [authReady, authUser]);
+
+  // Periodic Live Ranking Heartbeat while signed in and actively playing
+  useEffect(() => {
+    if (!authReady || !authUser || !authUser.emailVerified || isWon) {
+      return;
+    }
+
+    const syncLive = () => {
+      const s = simRef.current;
+      if (s.isWon || s.timeLeft <= 0) return;
+
+      if (!liveSessionIdRef.current && !liveSessionCreatingRef.current) {
+        liveSessionCreatingRef.current = true;
+        createLiveSession({
+          initials: initialsRef.current || 'PLT',
+          score: s.score,
+          cardsCleared: s.cardsClearedTotal,
+          streak: s.streak,
+          timeLeftSec: s.lastDisplaySec,
+        })
+          .then((id) => {
+            if (id && !simRef.current.isWon) {
+              liveSessionIdRef.current = id;
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            liveSessionCreatingRef.current = false;
+          });
+      } else if (liveSessionIdRef.current) {
+        updateLiveSessionHeartbeat(liveSessionIdRef.current, {
+          initials: initialsRef.current || 'PLT',
+          score: s.score,
+          cardsCleared: s.cardsClearedTotal,
+          streak: s.streak,
+          timeLeftSec: s.lastDisplaySec,
+        }).catch(() => {});
+      }
+    };
+
+    syncLive();
+    const intervalId = window.setInterval(syncLive, 4000);
+    return () => window.clearInterval(intervalId);
+  }, [authReady, authUser, isWon]);
+
+  // Apply MODULE_CONFIG themeAccent CSS variable on mount
+  useEffect(() => {
+    document.documentElement.style.setProperty('--accent-color', MODULE_CONFIG.themeAccent);
+  }, []);
+
+  // Initialize mission on mount
+  useEffect(() => {
+    startNewMission('init');
+    return () => {
+      if (nextCardTimeoutRef.current !== null) {
+        window.clearTimeout(nextCardTimeoutRef.current);
+      }
+    };
+  }, [startNewMission]);
+
+  // Keyboard navigation for Start Screen, Field Clue dismissal & Study Flashcards mode
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowFieldClue(false);
+        return;
+      }
+      if (showStartScreenRef.current && !showHighScoresRef.current) {
+        if (activeDoorIdRef.current !== null) return;
+        const tag = (document.activeElement?.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          setShowStartScreen(false);
+          setMode(AppMode.GAME);
+        }
+        return;
+      }
+      if (modeRef.current === AppMode.STUDY) {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          setFcFlipped((prev) => !prev);
+        } else if (e.key === 'ArrowRight') {
+          setFcIndex((prev) => (prev + 1) % CARDS.length);
+          setFcFlipped(false);
+        } else if (e.key === 'ArrowLeft') {
+          setFcIndex((prev) => (prev - 1 + CARDS.length) % CARDS.length);
+          setFcFlipped(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Main 60fps Canvas & Xbox Gamepad loop
+  useEffect(() => {
+    let rafId = 0;
+    let last = performance.now();
+
+    const updateGame = (dt: number) => {
+      const s = simRef.current;
+
+      // Poll Xbox Gamepad if connected
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = pads[0];
+      if (gp) {
+        if (s.padCursor.cooldown > 0) s.padCursor.cooldown -= dt;
+        if (s.padCursor.navCooldown > 0) s.padCursor.navCooldown -= dt;
+
+        // Y button (3) or View/Select (8) toggles Game / Study mode
+        const toggleModePressed = Boolean(gp.buttons[3]?.pressed || gp.buttons[8]?.pressed);
+        if (toggleModePressed && s.padCursor.navCooldown <= 0) {
+          setMode((prev) => (prev === AppMode.GAME ? AppMode.STUDY : AppMode.GAME));
+          s.padCursor.navCooldown = 0.35;
+        }
+
+        if (showStartScreenRef.current && !showHighScoresRef.current && activeDoorIdRef.current === null) {
+          const launchPressed = Boolean(gp.buttons[0]?.pressed || gp.buttons[9]?.pressed);
+          if (launchPressed && s.padCursor.cooldown <= 0) {
+            setShowStartScreen(false);
+            setMode(AppMode.GAME);
+            s.padCursor.cooldown = 0.35;
+          }
+        } else if (modeRef.current === AppMode.GAME && !showHighScoresRef.current && !showStartScreenRef.current) {
+          if (s.isWon) {
+            const replayPressed = Boolean(gp.buttons[9]?.pressed);
+            if (replayPressed && scoreRecordedIdRef.current && s.padCursor.cooldown <= 0) {
+              startNewMission('manual');
+              s.padCursor.cooldown = 0.35;
+            }
+          } else {
+            if (Math.abs(gp.axes[0] ?? 0) > 0.18 || Math.abs(gp.axes[1] ?? 0) > 0.18) {
+              s.padCursor.active = true;
+              s.padCursor.x = Math.max(
+                30,
+                Math.min(W - 30, s.padCursor.x + (gp.axes[0] ?? 0) * 420 * dt)
+              );
+              s.padCursor.y = Math.max(
+                30,
+                Math.min(H - 30, s.padCursor.y + (gp.axes[1] ?? 0) * 420 * dt)
+              );
+            }
+            const fire = Boolean(
+              gp.buttons[0]?.pressed || (gp.buttons[7] && gp.buttons[7].value > 0.5)
+            );
+            if (fire && s.padCursor.cooldown <= 0) {
+              s.padCursor.active = true;
+              fireAtPoint(s.padCursor.x, s.padCursor.y);
+              s.padCursor.cooldown = 0.25;
+            }
+          }
+        } else if (modeRef.current === AppMode.STUDY && !showHighScoresRef.current) {
+          // Xbox controller navigation in Study Mode
+          if (s.padCursor.navCooldown <= 0) {
+            if (gp.buttons[0]?.pressed) {
+              setFcFlipped((prev) => !prev);
+              s.padCursor.navCooldown = 0.3;
+            } else if (
+              gp.buttons[15]?.pressed ||
+              gp.buttons[5]?.pressed ||
+              (gp.axes[0] ?? 0) > 0.6
+            ) {
+              setFcIndex((prev) => (prev + 1) % CARDS.length);
+              setFcFlipped(false);
+              s.padCursor.navCooldown = 0.3;
+            } else if (
+              gp.buttons[14]?.pressed ||
+              gp.buttons[4]?.pressed ||
+              (gp.axes[0] ?? 0) < -0.6
+            ) {
+              setFcIndex((prev) => (prev - 1 + CARDS.length) % CARDS.length);
+              setFcFlipped(false);
+              s.padCursor.navCooldown = 0.3;
+            }
+          }
+        }
+      }
+
+      // Freeze countdown & physics whenever on Start Screen, Study Cards tab, or viewing High Scores modal!
+      if (modeRef.current !== AppMode.GAME || showStartScreenRef.current || showHighScoresRef.current) return;
+
+      // Advance 2-minute countdown timer while actively in Asteroid Blaster mode
+      if (!s.isWon) {
+        s.timeLeft = Math.max(0, s.timeLeft - dt);
+        const curSec = Math.max(0, Math.ceil(s.timeLeft));
+        if (curSec !== s.lastDisplaySec) {
+          s.lastDisplaySec = curSec;
+          setDisplaySeconds(curSec);
+          if (curSec > 0 && curSec <= 15) {
+            sfxCountdownTick(curSec <= 5);
+          }
+        }
+        if (s.timeLeft <= 0) {
+          if (nextCardTimeoutRef.current !== null) {
+            window.clearTimeout(nextCardTimeoutRef.current);
+            nextCardTimeoutRef.current = null;
+          }
+          s.timeLeft = 0;
+          s.lastDisplaySec = 0;
+          s.isWon = true;
+          s.roundLocked = true;
+          closeCurrentLiveSession();
+          sfxTimeUp();
+          syncReactHUD();
+          return;
+        }
+      }
+
+      if (s.shake > 0) s.shake = Math.max(0, s.shake - dt * 36);
+      if (s.bannerTimer > 0) s.bannerTimer = Math.max(0, s.bannerTimer - dt);
+      if (s.shieldTimer > 0 && !s.roundLocked && !s.isWon) {
+        s.shieldTimer = Math.max(0, s.shieldTimer - dt);
+      }
+      if (s.coreGrindFlash > 0) {
+        s.coreGrindFlash = Math.max(0, s.coreGrindFlash - dt);
+      }
+
+      // Move asteroids under low-level center gravity, wall bounds, and center shield / grinding ring
+      for (let i = 0; i < s.asteroids.length; i++) {
+        const a = s.asteroids[i];
+        if (a.grindCooldown > 0) {
+          a.grindCooldown = Math.max(0, a.grindCooldown - dt);
+        }
+
+        if (a.grindTimer > 0) {
+          // Active grinding scrape on the center ring before bouncing off!
+          a.grindTimer -= dt;
+          s.coreGrindFlash = Math.max(s.coreGrindFlash, 0.08);
+
+          const dxC = a.x - CX;
+          const dyC = a.y - CY;
+          const curAng = Math.atan2(dyC, dxC) + a.grindDir * 0.65 * dt;
+          const ringContactDist = CORE_R + 4 + a.r;
+          const nx = Math.cos(curAng);
+          const ny = Math.sin(curAng);
+          a.x = CX + nx * ringContactDist;
+          a.y = CY + ny * ringContactDist;
+          a.rot += a.grindDir * 4.2 * dt;
+
+          // Emit grinding sparks along the ring contact edge
+          if (Math.random() < dt * 28) {
+            const sx = CX + nx * (CORE_R + 6);
+            const sy = CY + ny * (CORE_R + 6);
+            const tx = -ny * a.grindDir;
+            const ty = nx * a.grindDir;
+            const sparkSpd = 55 + Math.random() * 95;
+            s.particles.push({
+              x: sx,
+              y: sy,
+              vx: (tx * 0.8 + nx * 0.5 + (Math.random() - 0.5) * 0.5) * sparkSpd,
+              vy: (ty * 0.8 + ny * 0.5 + (Math.random() - 0.5) * 0.5) * sparkSpd,
+              life: 0.42,
+              maxLife: 0.42,
+              emoji: Math.random() < 0.6 ? '⚡' : '✨',
+              size: 18,
+            });
+          }
+
+          // Finish grinding -> bounce off outward cleanly!
+          if (a.grindTimer <= 0) {
+            a.grindTimer = 0;
+            a.grindCooldown = 0.65;
+            const tx = -ny * a.grindDir;
+            const ty = nx * a.grindDir;
+            a.vx = nx * 82 + tx * 26;
+            a.vy = ny * 82 + ty * 26;
+          }
+          continue;
+        }
+
+        // Low-level gravity slowly pulling every asteroid toward the center label
+        const toCX = CX - a.x;
+        const toCY = CY - a.y;
+        const distToCenter = Math.hypot(toCX, toCY) || 1;
+        a.vx += (toCX / distToCenter) * CORE_GRAVITY * dt;
+        a.vy += (toCY / distToCenter) * CORE_GRAVITY * dt;
+
+        // Cap max speed so text remains crisp and readable
+        const spd = Math.hypot(a.vx, a.vy);
+        if (spd > MAX_ASTEROID_SPEED) {
+          a.vx = (a.vx / spd) * MAX_ASTEROID_SPEED;
+          a.vy = (a.vy / spd) * MAX_ASTEROID_SPEED;
+        }
+
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.rot += a.rotSpd * dt;
+
+        const pad = a.r + 8;
+        if (a.x < pad) {
+          a.x = pad;
+          a.vx = Math.abs(a.vx);
+        }
+        if (a.x > W - pad) {
+          a.x = W - pad;
+          a.vx = -Math.abs(a.vx);
+        }
+        if (a.y < pad) {
+          a.y = pad;
+          a.vy = Math.abs(a.vy);
+        }
+        if (a.y > H - pad) {
+          a.y = H - pad;
+          a.vy = -Math.abs(a.vy);
+        }
+
+        // Check Center Shield (first 10 seconds) vs. Exposed Center Grinding Ring
+        const dxC = a.x - CX;
+        const dyC = a.y - CY;
+        const distC = Math.hypot(dxC, dyC) || 1;
+        const nx = dxC / distC;
+        const ny = dyC / distC;
+
+        if (s.shieldTimer > 0) {
+          // 10-second grace shield is active: clean elastic bounce with zero penalty
+          const minShieldDist = CORE_R + 18 + a.r;
+          if (distC < minShieldDist) {
+            a.x = CX + nx * minShieldDist;
+            a.y = CY + ny * minShieldDist;
+            const dot = a.vx * nx + a.vy * ny;
+            if (dot < 0) {
+              a.vx -= 2 * dot * nx;
+              a.vy -= 2 * dot * ny;
+            }
+            const outDot = a.vx * nx + a.vy * ny;
+            if (outDot < 55) {
+              a.vx += nx * (55 - outDot);
+              a.vy += ny * (55 - outDot);
+            }
+          }
+        } else {
+          // Shield has blinked out! Touching the middle ring triggers grinding + 5%–15% uneven gold loss!
+          const minRingDist = CORE_R + 4 + a.r;
+          if (distC < minRingDist) {
+            a.x = CX + nx * minRingDist;
+            a.y = CY + ny * minRingDist;
+
+            if (a.grindCooldown <= 0 && !s.roundLocked && !s.isWon) {
+              const cross = nx * a.vy - ny * a.vx;
+              a.grindDir = cross >= 0 ? 1 : -1;
+              a.grindTimer = 0.24;
+              s.coreGrindFlash = 0.32;
+              s.shake = Math.max(s.shake, 8);
+
+              sfxCoreGrind();
+
+              const { penalty, pctLabel } = calcUnevenGrindPenalty(s.score);
+              s.score -= penalty;
+
+              const contactX = CX + nx * (CORE_R + 10);
+              const contactY = CY + ny * (CORE_R + 10);
+
+              s.shockwaves.push({
+                x: contactX,
+                y: contactY,
+                r: 10,
+                maxR: 95,
+                life: 0.32,
+                color: '#f59e0b',
+              });
+
+              for (let k = 0; k < 7; k++) {
+                const sa = Math.atan2(ny, nx) + (Math.random() - 0.5) * 1.5;
+                const ss = 65 + Math.random() * 95;
+                s.particles.push({
+                  x: contactX,
+                  y: contactY,
+                  vx: Math.cos(sa) * ss,
+                  vy: Math.sin(sa) * ss,
+                  life: 0.55,
+                  maxLife: 0.55,
+                  emoji: k % 2 === 0 ? '⚡' : '🔥',
+                  size: 22,
+                });
+              }
+
+              s.floaters.push({
+                x: CX + nx * (CORE_R + 44),
+                y: CY + ny * (CORE_R + 44),
+                timer: 1.45,
+                kind: 'grind',
+                label: `-${penalty} (${pctLabel})`,
+              });
+
+              s.bannerMsg = `⚙️ CORE GRIND! Ring hit cost -${penalty} Gold (${pctLabel}) before bouncing off!`;
+              s.bannerColor = '#fbbf24';
+              s.bannerTimer = 2.1;
+              syncReactHUD();
+            } else {
+              // Recently bounced: push outward cleanly
+              const dot = a.vx * nx + a.vy * ny;
+              if (dot < 0) {
+                a.vx -= 2 * dot * nx;
+                a.vy -= 2 * dot * ny;
+              }
+              const outDot = a.vx * nx + a.vy * ny;
+              if (outDot < 68) {
+                a.vx += nx * (68 - outDot);
+                a.vy += ny * (68 - outDot);
+              }
+            }
+          }
+        }
+      }
+
+      // Asteroid-to-asteroid separation so labels stay readable
+      for (let i = 0; i < s.asteroids.length; i++) {
+        for (let j = i + 1; j < s.asteroids.length; j++) {
+          const a = s.asteroids[i];
+          const b = s.asteroids[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const minD = a.r + b.r + 8;
+          if (dist < minD) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = minD - dist;
+            if (a.grindTimer > 0 && b.grindTimer <= 0) {
+              b.x += nx * overlap;
+              b.y += ny * overlap;
+              b.vx = Math.abs(b.vx) * Math.sign(nx || 1) || nx * 60;
+              b.vy = Math.abs(b.vy) * Math.sign(ny || 1) || ny * 60;
+            } else if (b.grindTimer > 0 && a.grindTimer <= 0) {
+              a.x -= nx * overlap;
+              a.y -= ny * overlap;
+              a.vx = -nx * 60;
+              a.vy = -ny * 60;
+            } else {
+              a.x -= nx * overlap * 0.5;
+              a.y -= ny * overlap * 0.5;
+              b.x += nx * overlap * 0.5;
+              b.y += ny * overlap * 0.5;
+              const tx = a.vx;
+              const ty = a.vy;
+              a.vx = b.vx;
+              a.vy = b.vy;
+              b.vx = tx;
+              b.vy = ty;
+            }
+          }
+        }
+      }
+
+      s.lasers = s.lasers.filter((l) => {
+        l.life -= dt;
+        return l.life > 0;
+      });
+      s.shockwaves = s.shockwaves.filter((sw) => {
+        sw.life -= dt;
+        sw.r += (sw.maxR - sw.r) * dt * 8;
+        return sw.life > 0;
+      });
+      s.particles = s.particles.filter((p) => {
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        return p.life > 0;
+      });
+      s.floaters = s.floaters.filter((f) => {
+        f.timer -= dt;
+        return f.timer > 0;
+      });
+    };
+
+    const renderGame = (now: number) => {
+      if (modeRef.current !== AppMode.GAME) return;
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const s = simRef.current;
+      const t = now / 1000;
+
+      ctx.save();
+      if (s.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake);
+      }
+      ctx.clearRect(0, 0, W, H);
+
+      // Twinkling deep-space stars
+      for (const st of starsRef.current) {
+        ctx.fillStyle = `rgba(226, 232, 240, ${0.35 + 0.45 * Math.sin(t * 2 + st.tw)})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Subtle inward-contracting gravity rings showing low-level pull toward the center core
+      for (let g = 0; g < 3; g++) {
+        const phase = (t * 0.32 + g / 3) % 1;
+        const gravR = CORE_R + 20 + (1 - phase) * 150;
+        const alpha = Math.sin(phase * Math.PI) * 0.13;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 10]);
+        ctx.beginPath();
+        ctx.arc(CX, CY, gravR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Center Shield (10-second grace shield with dynamic countdown ring) OR Exposed Center Grinding Ring
+      if (s.shieldTimer > 0) {
+        // Steady for first ~8.0s, then blinks out rapidly over final ~2.0s
+        const blinking = s.shieldTimer < 2.0;
+        const blinkVisible = !blinking || Math.sin(t * 34) > -0.1;
+        const shieldRatio = Math.max(0, Math.min(1, s.shieldTimer / SHIELD_DURATION));
+
+        if (blinkVisible) {
+          const shieldAlpha = blinking ? 0.45 + 0.4 * Math.abs(Math.sin(t * 34)) : 0.88;
+          const shieldR = CORE_R + 18;
+
+          // Protective energy aura
+          const grad = ctx.createRadialGradient(CX, CY, CORE_R - 4, CX, CY, shieldR + 12);
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          grad.addColorStop(0.75, `rgba(56, 189, 248, ${(shieldAlpha * 0.22).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(CX, CY, shieldR + 12, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Faint full-circle track for the 10-second shield countdown ring
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(CX, CY, shieldR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Dynamic 10-second countdown progress arc
+          const startAng = -Math.PI / 2;
+          const endAng = startAng + shieldRatio * Math.PI * 2;
+          ctx.strokeStyle = blinking
+            ? `rgba(251, 191, 36, ${shieldAlpha.toFixed(3)})`
+            : `rgba(56, 189, 248, ${shieldAlpha.toFixed(3)})`;
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(CX, CY, shieldR, startAng, endAng);
+          ctx.stroke();
+          ctx.lineCap = 'butt';
+
+          // Segmented rotating energy arcs
+          ctx.strokeStyle = `rgba(186, 230, 253, ${(shieldAlpha * 0.9).toFixed(3)})`;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([22, 14]);
+          ctx.lineDashOffset = -t * 48;
+          ctx.beginPath();
+          ctx.arc(CX, CY, shieldR - 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.lineDashOffset = 0;
+        }
+
+        // Dynamic HUD shield countdown badge right below the shield ring
+        const shieldBadgeY = CY + CORE_R + 34;
+        const shieldSecText = `🛡️ 10s SHIELD: ${s.shieldTimer.toFixed(1)}s`;
+        ctx.font = '800 12.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const badgeW = ctx.measureText(shieldSecText).width + 18;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = blinking ? '#fbbf24' : '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(CX - badgeW / 2, shieldBadgeY - 11, badgeW, 22, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = blinking ? '#fde047' : '#bae6fd';
+        ctx.fillText(shieldSecText, CX, shieldBadgeY + 0.5);
+      } else {
+        // Shield has blinked out -> Exposed metallic/hazard grinder ring around center core
+        const grindingNow = s.coreGrindFlash > 0;
+        const ringR = CORE_R + 5;
+
+        ctx.strokeStyle = grindingNow
+          ? 'rgba(248, 113, 113, 0.95)'
+          : 'rgba(251, 191, 36, 0.42)';
+        ctx.lineWidth = grindingNow ? 5.5 : 3;
+        ctx.beginPath();
+        ctx.arc(CX, CY, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Subtle gear-tooth ticks on the exposed grinding ring
+        ctx.strokeStyle = grindingNow
+          ? 'rgba(254, 240, 138, 0.95)'
+          : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 9]);
+        ctx.lineDashOffset = t * 14;
+        ctx.beginPath();
+        ctx.arc(CX, CY, ringR + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
+      }
+
+      // Lasers
+      for (const l of s.lasers) {
+        ctx.strokeStyle = l.color;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+      }
+
+      // Shockwaves
+      for (const sw of s.shockwaves) {
+        ctx.strokeStyle = sw.color
+          ? `rgba(245, 158, 11, ${Math.min(1, sw.life * 2.5)})`
+          : `rgba(74, 222, 128, ${sw.life * 2})`;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Asteroids (uniform appearance — never reveals right vs. wrong!)
+      for (const a of s.asteroids) {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+
+        ctx.save();
+        ctx.rotate(a.rot);
+        ctx.fillStyle = '#273244';
+        ctx.strokeStyle = a.grindTimer > 0 ? '#fbbf24' : '#94a3b8';
+        ctx.lineWidth = a.grindTimer > 0 ? 3.5 : 2.5;
+        ctx.beginPath();
+        a.verts.forEach((v, idx) => {
+          const vx = Math.cos(v.ang) * a.r * v.rad;
+          const vy = Math.sin(v.ang) * a.r * v.rad;
+          if (idx === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Readable horizontal text plate inside the rock
+        const fontSize = 13.5;
+        ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const lines = wrapLines(ctx, a.text, a.r * 1.52);
+        const lh = fontSize * 1.22;
+        const startY = -((lines.length - 1) * lh) / 2;
+        lines.forEach((ln, i) => {
+          ctx.strokeStyle = 'rgba(6, 9, 19, 0.9)';
+          ctx.lineWidth = 4;
+          ctx.strokeText(ln, 0, startY + i * lh);
+          ctx.fillText(ln, 0, startY + i * lh);
+        });
+        ctx.restore();
+      }
+
+      // Gold Coin / Smiley / Spark burst particles
+      for (const p of s.particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.font = `${p.size ?? 28}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(p.emoji, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // Callout floaters (Cluster Bonus Gold, Miss-hit Penalty, or Core Grind Gold Drain)
+      for (const f of s.floaters) {
+        if (f.kind === 'miss') {
+          ctx.font = '52px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('💀💩', f.x, f.y);
+          if (f.label) {
+            ctx.font = '900 22px system-ui, sans-serif';
+            const textW = ctx.measureText(f.label).width;
+            const textX = f.x - 14;
+            const textY = f.y - 46;
+            ctx.strokeStyle = 'rgba(6, 9, 19, 0.95)';
+            ctx.lineWidth = 5;
+            ctx.strokeText(f.label, textX, textY);
+            ctx.fillStyle = '#f87171';
+            ctx.fillText(f.label, textX, textY);
+            drawCanvasCoinPile(ctx, textX + textW / 2 + 17, textY - 7, 0.95);
+          }
+          ctx.font = '24px sans-serif';
+          for (let k = 0; k < 5; k++) {
+            const ang = t * 6.5 + k * 1.25;
+            const fx = f.x + Math.cos(ang) * 48;
+            const fy = f.y + Math.sin(ang * 1.4) * 32 - 12;
+            ctx.fillText('🪰', fx, fy);
+          }
+        } else if (f.kind === 'cluster') {
+          // Exponential Cluster-Crush Bonus Gold (+100, +200, +400, +800)
+          const step = f.stepIndex ?? 0;
+          const rise = (1.65 - f.timer) * 34;
+          ctx.globalAlpha = Math.min(1, f.timer * 1.5);
+          if (f.label) {
+            const fSize = 23 + step * 3;
+            ctx.font = `900 ${fSize}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            const textW = ctx.measureText(f.label).width;
+            const textX = f.x - 15;
+            const textY = f.y - rise;
+
+            ctx.strokeStyle = 'rgba(6, 9, 19, 0.96)';
+            ctx.lineWidth = 6;
+            ctx.strokeText(f.label, textX, textY);
+            ctx.fillStyle = step >= 1 ? '#fde047' : '#fbbf24';
+            ctx.fillText(f.label, textX, textY);
+
+            drawCanvasCoinPile(ctx, textX + textW / 2 + 19, textY - 8, 1.05 + step * 0.08);
+
+            const tag = step > 0 ? `CLUSTER x${step + 1}!` : 'CRUSH BONUS!';
+            ctx.font = '900 13px system-ui, sans-serif';
+            ctx.lineWidth = 4;
+            ctx.strokeText(tag, f.x, textY - fSize * 0.85);
+            ctx.fillStyle = '#4ade80';
+            ctx.fillText(tag, f.x, textY - fSize * 0.85);
+          }
+          ctx.globalAlpha = 1;
+        } else {
+          // Core ring grind penalty callout
+          const rise = (1.45 - f.timer) * 26;
+          ctx.globalAlpha = Math.min(1, f.timer * 1.4);
+          ctx.font = '32px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚙️⚡', f.x, f.y - rise);
+          if (f.label) {
+            ctx.font = '900 20px system-ui, sans-serif';
+            const textW = ctx.measureText(f.label).width;
+            const textX = f.x - 14;
+            const textY = f.y - rise - 30;
+            ctx.strokeStyle = 'rgba(6, 9, 19, 0.95)';
+            ctx.lineWidth = 5;
+            ctx.strokeText(f.label, textX, textY);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText(f.label, textX, textY);
+            drawCanvasCoinPile(ctx, textX + textW / 2 + 16, textY - 7, 0.9);
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      // Xbox crosshair if active
+      if (s.padCursor.active) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s.padCursor.x, s.padCursor.y, 18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Top feedback banner
+      if (s.bannerTimer > 0 && s.bannerMsg) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.fillRect(CX - 340, 12, 680, 36);
+        ctx.strokeStyle = s.bannerColor;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(CX - 340, 12, 680, 36);
+        ctx.fillStyle = s.bannerColor;
+        ctx.font = '800 15.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.bannerMsg, CX, 35, 656);
+      }
+
+      // Final 15-second blinking red urgency frame on Canvas
+      if (!s.isWon && s.lastDisplaySec <= 15 && s.lastDisplaySec > 0) {
+        const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 11.4));
+        ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(3)})`;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(3, 3, W - 6, H - 6);
+      }
+
+      ctx.restore();
+    };
+
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      updateGame(dt);
+      renderGame(now);
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [closeCurrentLiveSession, fireAtPoint, startNewMission, syncReactHUD]);
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const y = (e.clientY - rect.top) * (H / rect.height);
+    fireAtPoint(x, y);
+  };
+
+  const handleRecordScoreSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmittingScore || scoreRecordedId) return;
+
+    const clean = sanitizeInitialsInput(initialsInput);
+    if (!isValidInitials(clean)) {
+      setRecordError('Please enter exactly 3 letters (A–Z).');
+      return;
+    }
+
+    setRecordError('');
+    setIsSubmittingScore(true);
+    try {
+      if (!auth.currentUser) {
+        await signInWithGooglePopup();
+      }
+      try {
+        window.localStorage.setItem(`${MODULE_CONFIG.moduleId}_pilot_initials`, clean);
+      } catch {
+        // Ignore storage quota errors
+      }
+      const savedId = await recordPlayScore({
+        initials: clean,
+        score,
+        cardsCleared: clearedCount,
+        bestStreak,
+      });
+      setScoreRecordedId(savedId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('auth/popup-closed-by-user')) {
+        setRecordError('Google sign-in popup was closed. Click again to record your score.');
+      } else if (msg.includes('auth/popup-blocked')) {
+        setRecordError('Browser blocked the sign-in popup. Allow popups for this site and click again.');
+      } else if (msg.includes('auth/unauthorized-domain')) {
+        setRecordError(
+          'Add this deployed domain in Firebase Console → Authentication → Settings → Authorized domains to enable cloud score sync.'
+        );
+      } else if (msg.includes('Quota exceeded')) {
+        setRecordError('Daily free cloud quota reached — scores will resume tomorrow.');
+      } else {
+        setRecordError('Could not save cloud score (school account may restrict sign-in popups).');
+      }
+    } finally {
+      setIsSubmittingScore(false);
+    }
+  };
+
+  const handleGoogleSignInClick = async () => {
+    setRecordError('');
+    try {
+      await signInWithGooglePopup();
+    } catch {
+      // Ignore popup cancellation
+    }
+  };
+
+  const studyCard = CARDS[fcIndex];
+  const timerPhaseClass = getTimerPhaseClass(displaySeconds);
+  const isTimerPaused = (showStartScreen || mode === AppMode.STUDY || showHighScores) && !isWon;
+  const formattedClock = formatCountdown(displaySeconds);
+  const moduleSubtitle = `${MODULE_CONFIG.moduleNumber}: ${MODULE_CONFIG.moduleTitle}`;
+  const livesLeft = Math.max(0, MAX_WRONG_ANSWERS - wrongHits);
+  const lifeCountClass =
+    livesLeft > 16
+      ? 'life-count-green'
+      : livesLeft > 8
+        ? 'life-count-yellow'
+        : 'life-count-red';
+
+  const top10Scores = top50Scores.slice(0, 10);
+  const recordedRankIndex = scoreRecordedId
+    ? top50Scores.findIndex((entry) => entry.id === scoreRecordedId)
+    : -1;
+
+  const formatRankLabel = (idx: number): string => {
+    if (idx === 0) return '🥇 #1';
+    if (idx === 1) return '🥈 #2';
+    if (idx === 2) return '🥉 #3';
+    return `#${idx + 1}`;
+  };
+
+  const getRowRankClass = (idx: number): string => {
+    if (idx === 0) return 'hs-row-top1';
+    if (idx === 1) return 'hs-row-top2';
+    if (idx === 2) return 'hs-row-top3';
+    return '';
+  };
+
+  return (
+    <>
+      <div id="topbar">
+        <div id="hud-brand-badge" className="hud-brand-badge">
+          <span className="hud-series-logo">{MODULE_CONFIG.seriesTitle}</span>
+          <span className="hud-module-sub">{moduleSubtitle}</span>
+        </div>
+
+        <div className="topbar-modes">
+          <button
+            type="button"
+            className={`top-btn ${mode === AppMode.GAME && !showHighScores ? 'active' : ''}`}
+            id="mode-game-btn"
+            onClick={() => {
+              setShowStartScreen(false);
+              setShowHighScores(false);
+              setMode(AppMode.GAME);
+            }}
+          >
+            🚀 Blaster
+          </button>
+          <button
+            type="button"
+            className={`top-btn ${mode === AppMode.STUDY && !showHighScores ? 'active' : ''}`}
+            id="mode-study-btn"
+            onClick={() => {
+              setShowStartScreen(false);
+              setShowHighScores(false);
+              setMode(AppMode.STUDY);
+            }}
+          >
+            🃏 Study ({CARDS.length})
+          </button>
+          <button
+            type="button"
+            className={`top-btn hs-top-btn ${showHighScores ? 'active' : ''}`}
+            id="high-scores-btn"
+            onClick={() => setShowHighScores((prev) => !prev)}
+          >
+            🏆 High Scores
+          </button>
+        </div>
+
+        <div
+          id="timer-ui"
+          className={`timer-pill ${timerPhaseClass} ${isTimerPaused ? 'timer-paused' : ''}`}
+        >
+          <CountdownClockIcon remainingSec={displaySeconds} totalSec={ROUND_DURATION} />
+          <span className="timer-digits">{formattedClock}</span>
+          {isTimerPaused && <span className="timer-paused-tag">⏸ PAUSED</span>}
+        </div>
+
+        <div
+          id="life-ui"
+          className={`life-pill ${livesLeft <= 6 ? 'life-critical' : ''}`}
+          title="25 wrong answers resets the game"
+        >
+          <span>❤️</span>
+          <LifeBarSvg livesLeft={livesLeft} maxLives={MAX_WRONG_ANSWERS} />
+          <span className={lifeCountClass}>
+            {livesLeft}/{MAX_WRONG_ANSWERS}
+          </span>
+        </div>
+
+        <div className="pill">
+          <GoldCoinPilesIcon className="coin-pile-icon" /> Gold:{' '}
+          <span id="score-ui" className="gold">
+            {score}
+          </span>{' '}
+          | 🔥 <span id="streak-ui" className="gold">{streak}</span> | ✅{' '}
+          <span id="cleared-ui" className="cyan">
+            {clearedCount}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          className={`top-btn clue-top-btn ${showFieldClue ? 'active' : ''}`}
+          id="field-clue-btn"
+          aria-expanded={showFieldClue}
+          aria-controls="field-clue-popover"
+          onClick={() => setShowFieldClue((prev) => !prev)}
+        >
+          Field Clue
+        </button>
+
+        <button
+          type="button"
+          className="top-btn"
+          id="reset-btn"
+          onClick={() => {
+            setShowFieldClue(false);
+            setShowRoundClue(false);
+            startNewMission('manual');
+          }}
+        >
+          🔄 Reset
+        </button>
+      </div>
+
+      {/* NON-INTRUSIVE DISMISSIBLE IN-GAME FIELD CLUE POPOVER */}
+      {showFieldClue && !showStartScreen && !showHighScores && (
+        <aside
+          id="field-clue-popover"
+          className="field-clue-popover"
+          role="region"
+          aria-label={IN_GAME_FIELD_CLUE.engineLabel}
+        >
+          <div className="field-clue-header">
+            <span className="field-clue-eyebrow">{IN_GAME_FIELD_CLUE.engineLabel}</span>
+            <button
+              type="button"
+              className="field-clue-dismiss"
+              onClick={() => setShowFieldClue(false)}
+              aria-label="Dismiss Field Clue"
+            >
+              Dismiss
+            </button>
+          </div>
+          <p className="field-clue-text">{IN_GAME_FIELD_CLUE.clueText}</p>
+          <div className="field-clue-footer">
+            <span>{IN_GAME_FIELD_CLUE.footerTip}</span>
+            <button
+              type="button"
+              className="field-clue-gate-btn"
+              onClick={() => {
+                setShowFieldClue(false);
+                setShowStartScreen(true);
+                setActiveDoorId('brain');
+              }}
+            >
+              Open Brain Door
+            </button>
+          </div>
+        </aside>
+      )}
+
+      {/* ASTEROID BLASTER MODE */}
+      <div id="game-stage" className={mode === AppMode.GAME ? '' : 'hidden'}>
+        <div id="canvas-wrap">
+          <canvas
+            ref={canvasRef}
+            id="space"
+            width={W}
+            height={H}
+            onPointerDown={handleCanvasPointerDown}
+          />
+          <div id="center-core">
+            <div id="core-svg">{currentCard.renderSvg()}</div>
+            <div id="core-term">{currentCard.word}</div>
+            <div id="core-pron">
+              {currentCard.pron} • {currentCard.syllables}
+            </div>
+            <div id="core-targets">Blast 2 Correct Asteroids: {hitsThisCard} / 2</div>
+          </div>
+        </div>
+      </div>
+
+      {/* STUDY FLASHCARD MODE */}
+      <div id="study-stage" className={mode === AppMode.STUDY ? '' : 'hidden'}>
+        <div className="study-pause-banner">
+          ⏸ Clock Frozen at <strong>{formattedClock}</strong> — Study the cards for the right answers, then flip back to Asteroid Blaster to resume!
+        </div>
+        <div id="flashcard-box" onClick={() => setFcFlipped((prev) => !prev)}>
+          <div id="fc-side-badge">
+            {fcFlipped ? 'BACK • DEFINITION & EXAMPLES' : 'FRONT • TAP CARD TO FLIP'}
+          </div>
+          <div id="fc-count-badge">
+            Card {fcIndex + 1} of {CARDS.length}
+          </div>
+          <div id="fc-content">
+            {!fcFlipped ? (
+              <>
+                <div id="fc-art">{studyCard.renderSvg()}</div>
+                <div className="fc-word">{studyCard.word}</div>
+                <div className="fc-meta">
+                  {studyCard.pron} • {studyCard.syllables}
+                </div>
+                <p className="fc-cue">
+                  <em>Image Cue: {studyCard.cue}</em>
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="fc-word fc-word-back">{studyCard.word}</div>
+                <div className="fc-meta">
+                  {studyCard.pos} • {studyCard.syllables} • {studyCard.pron}
+                </div>
+                <div className="fc-detail">
+                  <strong>Definition:</strong> {studyCard.def}
+                </div>
+                <div className="fc-detail">
+                  <strong>✅ {studyCard.example}</strong>
+                </div>
+                <div className="fc-detail fc-non-example">
+                  <strong>❌ Non-example:</strong> {studyCard.nonExample}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        <div className="fc-controls">
+          <button
+            type="button"
+            className="top-btn"
+            id="prev-fc-btn"
+            onClick={() => {
+              setFcIndex((prev) => (prev - 1 + CARDS.length) % CARDS.length);
+              setFcFlipped(false);
+            }}
+          >
+            ◀ Previous Card
+          </button>
+          <button
+            type="button"
+            className="big-btn flip-btn"
+            id="flip-fc-btn"
+            onClick={() => setFcFlipped((prev) => !prev)}
+          >
+            🔄 Flip Card [Space]
+          </button>
+          <button
+            type="button"
+            className="top-btn"
+            id="next-fc-btn"
+            onClick={() => {
+              setFcIndex((prev) => (prev + 1) % CARDS.length);
+              setFcFlipped(false);
+            }}
+          >
+            Next Card ▶
+          </button>
+        </div>
+      </div>
+
+      {/* START / TITLE SCREEN MODAL */}
+      <div id="start-modal" className={`modal ${showStartScreen && !showHighScores ? '' : 'hidden'}`}>
+        <div className="modal-card landing-modal-card">
+          <div className="landing-hero">
+            <div className="modal-brand-header landing-brand-header">
+              <div className="modal-series-logo">{MODULE_CONFIG.seriesTitle}</div>
+              <div className="modal-module-sub">{moduleSubtitle}</div>
+            </div>
+            <p className="landing-summary">
+              <span>2:00 Gold Rush • 10-Second Shield • 25-Hit Life Bar • {CARDS.length} Cards</span>
+            </p>
+            <div className="landing-primary-actions">
+              <button
+                type="button"
+                className="big-btn play-now-btn"
+                id="launch-mission-btn"
+                onClick={() => {
+                  setActiveDoorId(null);
+                  setShowStartScreen(false);
+                  setMode(AppMode.GAME);
+                }}
+              >
+                PLAY NOW
+              </button>
+              <button
+                type="button"
+                className="secondary-btn landing-study-btn"
+                onClick={() => {
+                  setActiveDoorId(null);
+                  setShowStartScreen(false);
+                  setMode(AppMode.STUDY);
+                }}
+              >
+                Study Cards ({CARDS.length})
+              </button>
+            </div>
+          </div>
+
+          <ThreeDoorsHub
+            activeDoorId={activeDoorId}
+            onActiveDoorChange={setActiveDoorId}
+          />
+
+          <div className="modal-copyright landing-copyright">
+            Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
+          </div>
+        </div>
+      </div>
+
+      {/* 2-MINUTE ROUND COMPLETE & MANDATORY 3-LETTER INITIALS SCORE RECORDER */}
+      <div id="win-modal" className={`modal ${isWon && !showHighScores ? '' : 'hidden'}`}>
+        <div className="modal-card">
+          <div className="modal-brand-header">
+            <div className="modal-series-logo">{MODULE_CONFIG.seriesTitle}</div>
+            <div className="modal-module-sub">{moduleSubtitle}</div>
+          </div>
+          <div className="modal-icons">
+            <span>⏱️</span>
+            <GoldCoinPilesIcon className="coin-pile-icon-lg" />
+            <span>🏆</span>
+          </div>
+          <h1 className="modal-title">2:00 TIME&apos;S UP! RECORD YOUR SCORE!</h1>
+          <p id="win-summary" className="modal-summary">
+            <span>
+              Final Gold: <strong className="gold">{score}</strong>
+            </span>
+            <GoldCoinPilesIcon className="coin-pile-icon" />
+            <span>
+              | Cleared: <strong className="cyan">{clearedCount}</strong> | Best Streak:{' '}
+              <strong className="gold">{bestStreak}</strong>
+            </span>
+          </p>
+
+          {!scoreRecordedId ? (
+            <form className="initials-panel" onSubmit={handleRecordScoreSubmit}>
+              <label htmlFor="initials-input" className="initials-label">
+                Enter 3-Letter Initials (A–Z) to Save Play to Global Memory
+              </label>
+              <div className="initials-row">
+                <input
+                  id="initials-input"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={3}
+                  placeholder="AAA"
+                  value={initialsInput}
+                  onChange={(e) => {
+                    setInitialsInput(sanitizeInitialsInput(e.target.value));
+                    if (recordError) setRecordError('');
+                  }}
+                  className="initials-input"
+                />
+                <button
+                  type="submit"
+                  className="big-btn record-btn"
+                  disabled={isSubmittingScore || !isValidInitials(initialsInput)}
+                >
+                  {isSubmittingScore
+                    ? 'Saving...'
+                    : authUser
+                      ? '🏆 Record Score'
+                      : '🔑 Sign In & Record Score'}
+                </button>
+              </div>
+              {recordError && (
+                <>
+                  <div className="record-error">{recordError}</div>
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    onClick={() => startNewMission('manual')}
+                  >
+                    🚀 Play New 2:00 Round Anyway
+                  </button>
+                </>
+              )}
+            </form>
+          ) : (
+            <div className="initials-panel">
+              <div className="record-feedback">
+                ✅ Saved to Global Memory as <strong>{initialsInput}</strong>!
+                {recordedRankIndex >= 0
+                  ? ` Ranked #${recordedRankIndex + 1} in the Global Top 50!`
+                  : ''}
+              </div>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => {
+                    setLbTab(LeaderboardTab.TOP50);
+                    setShowHighScores(true);
+                  }}
+                >
+                  🏆 View Top 50 High Scores
+                </button>
+                <button
+                  type="button"
+                  className="big-btn"
+                  id="replay-btn"
+                  onClick={() => startNewMission('manual')}
+                >
+                  🚀 Start New 2:00 Gold Rush
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="between-rounds-clue">
+            <div className="between-rounds-clue-row">
+              <span className="between-rounds-clue-label">{IN_GAME_FIELD_CLUE.engineLabel}</span>
+              <button
+                type="button"
+                className="between-rounds-clue-toggle"
+                aria-expanded={showRoundClue}
+                onClick={() => setShowRoundClue((prev) => !prev)}
+              >
+                {showRoundClue ? 'Hide Clue' : 'Reveal Clue'}
+              </button>
+            </div>
+            {showRoundClue && (
+              <p className="between-rounds-clue-text">
+                {IN_GAME_FIELD_CLUE.clueText}
+              </p>
+            )}
+          </div>
+
+          <div className="modal-copyright">
+            Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
+          </div>
+        </div>
+      </div>
+
+      {/* GLOBAL HIGH SCORES & LIVE RANKINGS MODAL */}
+      <div id="highscores-modal" className={`modal ${showHighScores ? '' : 'hidden'}`}>
+        <div className="hs-modal-card">
+          <div className="hs-header">
+            <div className="hs-title-wrap">
+              <GoldCoinPilesIcon className="coin-pile-icon" />
+              <h2 className="hs-title">GLOBAL HIGH SCORES</h2>
+            </div>
+            <button
+              type="button"
+              className="hs-close-btn"
+              onClick={() => setShowHighScores(false)}
+            >
+              ✕ Close
+            </button>
+          </div>
+
+          <div className="hs-auth-bar">
+            {authUser ? (
+              <span>
+                🟢 Global Cloud Memory Active ({authUser.email ?? 'Signed In'})
+              </span>
+            ) : (
+              <>
+                <span>🔒 Sign in with Google to view &amp; sync global scores across all devices</span>
+                <button type="button" className="top-btn" onClick={handleGoogleSignInClick}>
+                  🔑 Sign In with Google
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="hs-tabs">
+            <button
+              type="button"
+              className={`hs-tab-btn ${lbTab === LeaderboardTab.TOP50 ? 'active' : ''}`}
+              onClick={() => setLbTab(LeaderboardTab.TOP50)}
+            >
+              📜 Top 50 Scores ({top50Scores.length})
+            </button>
+            <button
+              type="button"
+              className={`hs-tab-btn ${lbTab === LeaderboardTab.TOP10 ? 'active' : ''}`}
+              onClick={() => setLbTab(LeaderboardTab.TOP10)}
+            >
+              🥇 Global Best Top 10
+            </button>
+            <button
+              type="button"
+              className={`hs-tab-btn ${lbTab === LeaderboardTab.LIVE ? 'active' : ''}`}
+              onClick={() => setLbTab(LeaderboardTab.LIVE)}
+            >
+              <span className="hs-live-dot" /> Live Playing Now ({liveSessions.length})
+            </button>
+          </div>
+
+          <div className="hs-scroll-body">
+            {!authUser ? (
+              <div className="hs-empty">
+                <div>Sign in with Google once to unlock live Global Top 50 rankings.</div>
+                <button type="button" className="big-btn record-btn" onClick={handleGoogleSignInClick}>
+                  🔑 Connect Google Account
+                </button>
+              </div>
+            ) : lbTab === LeaderboardTab.LIVE ? (
+              liveSessions.length === 0 ? (
+                <div className="hs-empty">
+                  No active 2-minute runs in progress right now. Launch a run to appear live!
+                </div>
+              ) : (
+                liveSessions.map((sess, idx) => (
+                  <div
+                    key={sess.id}
+                    className={`hs-row ${getRowRankClass(idx)} ${
+                      sess.authorUid === authUser.uid ? 'hs-row-highlight' : ''
+                    }`}
+                  >
+                    <div className="hs-rank">{formatRankLabel(idx)}</div>
+                    <div className="hs-initials-badge">{sess.initials}</div>
+                    <div className="hs-gold-val">
+                      <GoldCoinPilesIcon className="coin-pile-icon" />
+                      <span>{sess.score}</span>
+                    </div>
+                    <div className="hs-stats-meta">
+                      ⏱️ {formatCountdown(sess.timeLeftSec)} • ✅ {sess.cardsCleared}
+                    </div>
+                  </div>
+                ))
+              )
+            ) : (lbTab === LeaderboardTab.TOP10 ? top10Scores : top50Scores).length === 0 ? (
+              <div className="hs-empty">
+                No completed 2:00 scores recorded yet — finish a 2-minute run to claim #1!
+              </div>
+            ) : (
+              (lbTab === LeaderboardTab.TOP10 ? top10Scores : top50Scores).map((entry, idx) => (
+                <div
+                  key={entry.id}
+                  className={`hs-row ${getRowRankClass(idx)} ${
+                    entry.id === scoreRecordedId ? 'hs-row-highlight' : ''
+                  }`}
+                >
+                  <div className="hs-rank">{formatRankLabel(idx)}</div>
+                  <div className="hs-initials-badge">{entry.initials}</div>
+                  <div className="hs-gold-val">
+                    <GoldCoinPilesIcon className="coin-pile-icon" />
+                    <span>{entry.score}</span>
+                  </div>
+                  <div className="hs-stats-meta">
+                    ✅ {entry.cardsCleared} Cards • 🔥 {entry.bestStreak}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {isWon && (
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="big-btn record-btn"
+                onClick={() => startNewMission('manual')}
+              >
+                🚀 Start New 2:00 Gold Rush
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <footer id="copyright-footer">
+        Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
+      </footer>
+    </>
+  );
+}

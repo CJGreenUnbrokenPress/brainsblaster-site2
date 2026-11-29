@@ -1,0 +1,6 @@
+{
+  "name": "Room C105 — Genetics Asteroid Blaster & Flashcards",
+  "description": "100% client-side HTML5 Canvas & SVG classroom genetics asteroid blaster game and 12-card interactive flashcard study deck supporting iPads, Chromebooks, projectors, mouse/touch, and Xbox controllers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
