@@ -2,8 +2,14 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { CARDS, FlashcardData, MODULE_CONFIG } from './data/cards';
-import { DoorId, IN_GAME_FIELD_CLUE } from './data/doors';
-import ThreeDoorsHub from './components/ThreeDoorsHub';
+import { IN_GAME_FIELD_CLUE } from './data/doors';
+import {
+  GymQuestProgress,
+  loadGymQuestProgress,
+  shouldBypassThresholdCurtain,
+} from './data/gymQuest';
+import ThresholdCurtain from './components/ThresholdCurtain';
+import AfterHoursGymModal from './components/AfterHoursGymModal';
 import { auth, signInWithGooglePopup } from './firebase';
 import {
   createLiveSession,
@@ -545,13 +551,19 @@ export default function App() {
   const showHighScoresRef = useRef<boolean>(false);
   showHighScoresRef.current = showHighScores;
 
-  const [showStartScreen, setShowStartScreen] = useState<boolean>(true);
-  const showStartScreenRef = useRef<boolean>(true);
+  const [showStartScreen, setShowStartScreen] = useState<boolean>(
+    () => !shouldBypassThresholdCurtain()
+  );
+  const showStartScreenRef = useRef<boolean>(showStartScreen);
   showStartScreenRef.current = showStartScreen;
 
-  const [activeDoorId, setActiveDoorId] = useState<DoorId | null>(null);
-  const activeDoorIdRef = useRef<DoorId | null>(null);
-  activeDoorIdRef.current = activeDoorId;
+  const [showGymQuest, setShowGymQuest] = useState<boolean>(false);
+  const showGymQuestRef = useRef<boolean>(false);
+  showGymQuestRef.current = showGymQuest;
+
+  const [questProgress, setQuestProgress] = useState<GymQuestProgress>(() =>
+    loadGymQuestProgress()
+  );
 
   const [showFieldClue, setShowFieldClue] = useState<boolean>(false);
   const [showRoundClue, setShowRoundClue] = useState<boolean>(false);
@@ -988,12 +1000,12 @@ export default function App() {
   // Keyboard navigation for Start Screen, Field Clue dismissal & Study Flashcards mode
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (showGymQuestRef.current) return;
       if (e.key === 'Escape') {
         setShowFieldClue(false);
         return;
       }
       if (showStartScreenRef.current && !showHighScoresRef.current) {
-        if (activeDoorIdRef.current !== null) return;
         const tag = (document.activeElement?.tagName || '').toUpperCase();
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
         if (e.key === ' ' || e.key === 'Enter') {
@@ -1028,9 +1040,9 @@ export default function App() {
     const updateGame = (dt: number) => {
       const s = simRef.current;
 
-      // Poll Xbox Gamepad if connected
+      // Poll Xbox Gamepad if connected (paused while After-Hours Gymnasium is open)
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const gp = pads[0];
+      const gp = showGymQuestRef.current ? null : pads[0];
       if (gp) {
         if (s.padCursor.cooldown > 0) s.padCursor.cooldown -= dt;
         if (s.padCursor.navCooldown > 0) s.padCursor.navCooldown -= dt;
@@ -1042,7 +1054,7 @@ export default function App() {
           s.padCursor.navCooldown = 0.35;
         }
 
-        if (showStartScreenRef.current && !showHighScoresRef.current && activeDoorIdRef.current === null) {
+        if (showStartScreenRef.current && !showHighScoresRef.current) {
           const launchPressed = Boolean(gp.buttons[0]?.pressed || gp.buttons[9]?.pressed);
           if (launchPressed && s.padCursor.cooldown <= 0) {
             setShowStartScreen(false);
@@ -1104,8 +1116,15 @@ export default function App() {
         }
       }
 
-      // Freeze countdown & physics whenever on Start Screen, Study Cards tab, or viewing High Scores modal!
-      if (modeRef.current !== AppMode.GAME || showStartScreenRef.current || showHighScoresRef.current) return;
+      // Freeze countdown & physics whenever on Start Screen, Study Cards tab, High Scores, or After-Hours Gym!
+      if (
+        modeRef.current !== AppMode.GAME ||
+        showStartScreenRef.current ||
+        showHighScoresRef.current ||
+        showGymQuestRef.current
+      ) {
+        return;
+      }
 
       // Advance 2-minute countdown timer while actively in Asteroid Blaster mode
       if (!s.isWon) {
@@ -1785,7 +1804,8 @@ export default function App() {
 
   const studyCard = CARDS[fcIndex];
   const timerPhaseClass = getTimerPhaseClass(displaySeconds);
-  const isTimerPaused = (showStartScreen || mode === AppMode.STUDY || showHighScores) && !isWon;
+  const isTimerPaused =
+    (showStartScreen || mode === AppMode.STUDY || showHighScores || showGymQuest) && !isWon;
   const formattedClock = formatCountdown(displaySeconds);
   const moduleSubtitle = `${MODULE_CONFIG.moduleNumber}: ${MODULE_CONFIG.moduleTitle}`;
   const livesLeft = Math.max(0, MAX_WRONG_ANSWERS - wrongHits);
@@ -1916,7 +1936,7 @@ export default function App() {
       </div>
 
       {/* NON-INTRUSIVE DISMISSIBLE IN-GAME FIELD CLUE POPOVER */}
-      {showFieldClue && !showStartScreen && !showHighScores && (
+      {showFieldClue && !showStartScreen && !showHighScores && !showGymQuest && (
         <aside
           id="field-clue-popover"
           className="field-clue-popover"
@@ -1942,11 +1962,10 @@ export default function App() {
               className="field-clue-gate-btn"
               onClick={() => {
                 setShowFieldClue(false);
-                setShowStartScreen(true);
-                setActiveDoorId('brain');
+                setShowGymQuest(true);
               }}
             >
-              Open Brain Door
+              After-Hours Gym
             </button>
           </div>
         </aside>
@@ -2050,54 +2069,36 @@ export default function App() {
         </div>
       </div>
 
-      {/* START / TITLE SCREEN MODAL */}
-      <div id="start-modal" className={`modal ${showStartScreen && !showHighScores ? '' : 'hidden'}`}>
-        <div className="modal-card landing-modal-card">
-          <div className="landing-hero">
-            <div className="modal-brand-header landing-brand-header">
-              <div className="modal-series-logo">{MODULE_CONFIG.seriesTitle}</div>
-              <div className="modal-module-sub">{moduleSubtitle}</div>
-            </div>
-            <p className="landing-summary">
-              <span>2:00 Gold Rush • 10-Second Shield • 25-Hit Life Bar • {CARDS.length} Cards</span>
-            </p>
-            <div className="landing-primary-actions">
-              <button
-                type="button"
-                className="big-btn play-now-btn"
-                id="launch-mission-btn"
-                onClick={() => {
-                  setActiveDoorId(null);
-                  setShowStartScreen(false);
-                  setMode(AppMode.GAME);
-                }}
-              >
-                PLAY NOW
-              </button>
-              <button
-                type="button"
-                className="secondary-btn landing-study-btn"
-                onClick={() => {
-                  setActiveDoorId(null);
-                  setShowStartScreen(false);
-                  setMode(AppMode.STUDY);
-                }}
-              >
-                Study Cards ({CARDS.length})
-              </button>
-            </div>
-          </div>
+      {/* PART A — THE THRESHOLD CURTAIN (ZERO-FRICTION CLASSROOM LAUNCH + AUXILIARY BULKHEAD) */}
+      {showStartScreen && !showHighScores && !showGymQuest && (
+        <ThresholdCurtain
+          seriesTitle={MODULE_CONFIG.seriesTitle}
+          moduleSubtitle={moduleSubtitle}
+          cardCount={CARDS.length}
+          questProgress={questProgress}
+          onPlayNow={() => {
+            setShowStartScreen(false);
+            setMode(AppMode.GAME);
+          }}
+          onOpenStudy={() => {
+            setShowStartScreen(false);
+            setMode(AppMode.STUDY);
+          }}
+          onEnterGym={() => {
+            setShowStartScreen(false);
+            setShowGymQuest(true);
+          }}
+        />
+      )}
 
-          <ThreeDoorsHub
-            activeDoorId={activeDoorId}
-            onActiveDoorChange={setActiveDoorId}
-          />
-
-          <div className="modal-copyright landing-copyright">
-            Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
-          </div>
-        </div>
-      </div>
+      {/* PART B — ROOM C105 AFTER-HOURS GYMNASIUM & THREE-DOOR HALLWAY */}
+      {showGymQuest && (
+        <AfterHoursGymModal
+          questProgress={questProgress}
+          onProgressChange={setQuestProgress}
+          onClose={() => setShowGymQuest(false)}
+        />
+      )}
 
       {/* 2-MINUTE ROUND COMPLETE & MANDATORY 3-LETTER INITIALS SCORE RECORDER */}
       <div id="win-modal" className={`modal ${isWon && !showHighScores ? '' : 'hidden'}`}>
@@ -2354,7 +2355,22 @@ export default function App() {
       </div>
 
       <footer id="copyright-footer">
-        Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
+        <span className="copyright-footer-text">
+          Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
+        </span>
+        <button
+          type="button"
+          id="footer-gym-quest-btn"
+          className="footer-gym-trigger"
+          onClick={() => {
+            setShowFieldClue(false);
+            setShowHighScores(false);
+            setShowStartScreen(false);
+            setShowGymQuest(true);
+          }}
+        >
+          🔑 Room C105 After-Hours Gym
+        </button>
       </footer>
     </>
   );
