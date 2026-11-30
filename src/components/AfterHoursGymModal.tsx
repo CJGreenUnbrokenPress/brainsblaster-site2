@@ -26,6 +26,7 @@ import {
 } from '../utils/gymAudio';
 import HeartChamberModal from './HeartChamberModal';
 import HandChamberModal from './HandChamberModal';
+import BrainChamberModal from './BrainChamberModal';
 
 interface AfterHoursGymModalProps {
   questProgress: GymQuestProgress;
@@ -326,7 +327,7 @@ export default function AfterHoursGymModal({
   const [carryingLabel, setCarryingLabel] = useState<string>('');
   const [nearDoorHint, setNearDoorHint] = useState<EngineSphereId | null>(null);
 
-  // Chamber Airlock Modal state (Door 3), Heart Chamber I (Door 1), & Hand Chamber I (Door 2)
+  // Chamber Airlock Modal state, Heart Chamber I (Door 1), Hand Chamber I (Door 2), & Brain Chamber I (Door 3)
   const [airlockDoorId, setAirlockDoorId] = useState<EngineSphereId | null>(null);
   const airlockDoorIdRef = useRef<EngineSphereId | null>(null);
   airlockDoorIdRef.current = airlockDoorId;
@@ -336,6 +337,9 @@ export default function AfterHoursGymModal({
   const [handChamberOpen, setHandChamberOpen] = useState<boolean>(false);
   const handChamberOpenRef = useRef<boolean>(false);
   handChamberOpenRef.current = handChamberOpen;
+  const [brainChamberOpen, setBrainChamberOpen] = useState<boolean>(false);
+  const brainChamberOpenRef = useRef<boolean>(false);
+  brainChamberOpenRef.current = brainChamberOpen;
   const [shardInput, setShardInput] = useState<string>('');
   const [shardStatus, setShardStatus] = useState<'idle' | 'verified' | 'invalid'>('idle');
   const shardInputRef = useRef<HTMLInputElement | null>(null);
@@ -376,14 +380,14 @@ export default function AfterHoursGymModal({
     crtNoiseSeed: 0,
   });
 
-  // Start procedural parlor piano + 52 Hz boiler heartbeat on mount; pause while inside Heart/Hand Chamber
+  // Start procedural parlor piano + 52 Hz boiler heartbeat on mount; pause while inside Heart/Hand/Brain Chamber
   useEffect(() => {
-    if (heartChamberOpen || handChamberOpen) {
+    if (heartChamberOpen || handChamberOpen || brainChamberOpen) {
       stopGymSoundscape();
     } else {
       startGymSoundscape(muted);
     }
-  }, [heartChamberOpen, handChamberOpen]);
+  }, [heartChamberOpen, handChamberOpen, brainChamberOpen]);
 
   useEffect(() => {
     return () => {
@@ -483,11 +487,18 @@ export default function AfterHoursGymModal({
     if (doorId === 'heart') {
       setAirlockDoorId(null);
       setHandChamberOpen(false);
+      setBrainChamberOpen(false);
       setHeartChamberOpen(true);
     } else if (doorId === 'hand') {
       setAirlockDoorId(null);
       setHeartChamberOpen(false);
+      setBrainChamberOpen(false);
       setHandChamberOpen(true);
+    } else if (doorId === 'brain') {
+      setAirlockDoorId(null);
+      setHeartChamberOpen(false);
+      setHandChamberOpen(false);
+      setBrainChamberOpen(true);
     } else {
       setAirlockDoorId(doorId);
     }
@@ -495,7 +506,13 @@ export default function AfterHoursGymModal({
 
   const tryManualAction = useCallback(() => {
     const s = simRef.current;
-    if (airlockDoorIdRef.current || heartChamberOpenRef.current || handChamberOpenRef.current) return;
+    if (
+      airlockDoorIdRef.current ||
+      heartChamberOpenRef.current ||
+      handChamberOpenRef.current ||
+      brainChamberOpenRef.current
+    )
+      return;
 
     // 1. If hallway is open and avatar is standing right at a door, enter/inspect that door
     if (s.hallwayUnlocked && s.nearDoor) {
@@ -536,6 +553,7 @@ export default function AfterHoursGymModal({
       clearedChambers: { ...progressRef.current.clearedChambers },
       heartShard: progressRef.current.heartShard,
       handShard: progressRef.current.handShard,
+      brainShard: progressRef.current.brainShard,
     };
     saveGymQuestProgress(resetProgress);
     onProgressChange(resetProgress);
@@ -557,7 +575,7 @@ export default function AfterHoursGymModal({
   // Keyboard listeners for WASD, Arrow Keys, Space, E, Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (heartChamberOpenRef.current || handChamberOpenRef.current) return;
+      if (heartChamberOpenRef.current || handChamberOpenRef.current || brainChamberOpenRef.current) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -612,7 +630,13 @@ export default function AfterHoursGymModal({
     px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (airlockDoorIdRef.current || heartChamberOpenRef.current || handChamberOpenRef.current) return;
+    if (
+      airlockDoorIdRef.current ||
+      heartChamberOpenRef.current ||
+      handChamberOpenRef.current ||
+      brainChamberOpenRef.current
+    )
+      return;
     const { x, y } = getCanvasPoint(e);
     const s = simRef.current;
 
@@ -780,7 +804,12 @@ export default function AfterHoursGymModal({
       // 1. Avatar Movement (Keyboard WASD/Arrows or Touch/Mouse Drag)
       let moveX = 0;
       let moveY = 0;
-      if (!airlockDoorIdRef.current && !heartChamberOpenRef.current && !handChamberOpenRef.current) {
+      if (
+        !airlockDoorIdRef.current &&
+        !heartChamberOpenRef.current &&
+        !handChamberOpenRef.current &&
+        !brainChamberOpenRef.current
+      ) {
         if (s.keys['w'] || s.keys['arrowup']) moveY -= 1;
         if (s.keys['s'] || s.keys['arrowdown']) moveY += 1;
         if (s.keys['a'] || s.keys['arrowleft']) moveX -= 1;
@@ -1448,10 +1477,8 @@ export default function AfterHoursGymModal({
               ? '❤️ CLEARED'
               : door.id === 'hand'
                 ? '🛠️ CLEARED'
-                : 'SHARD ALIGNED'
-            : door.id === 'heart' || door.id === 'hand'
-              ? 'CHAMBER I OPEN'
-              : door.engineLabel,
+                : '🧠 CLEARED'
+            : 'CHAMBER I OPEN',
           cx,
           rect.y + 118
         );
@@ -1892,6 +1919,14 @@ export default function AfterHoursGymModal({
               {questProgress.clearedChambers.hand && (
                 <span className="gym-hand-cleared-badge">🛠️ Hand Door: CLEARED</span>
               )}
+              {questProgress.clearedChambers.brain && (
+                <span className="gym-brain-cleared-badge">🧠 Brain Door: CLEARED</span>
+              )}
+              {questProgress.clearedChambers.heart &&
+                questProgress.clearedChambers.hand &&
+                questProgress.clearedChambers.brain && (
+                  <span className="gym-all-cleared-badge">🏆 ALL 3 DOORS CLEARED</span>
+                )}
             </div>
           </div>
 
@@ -2083,6 +2118,18 @@ export default function AfterHoursGymModal({
           onToggleMuted={() => setMuted((prev) => !prev)}
           onProgressChange={onProgressChange}
           onReturnToHallway={() => setHandChamberOpen(false)}
+        />
+      )}
+      {/* DOOR 3 — BRAIN CHAMBER I ("THE WAVE-9 TELEMETRY OBSERVATORY & PUNNETT ARRAY") */}
+      {brainChamberOpen && (
+        <BrainChamberModal
+          questProgress={questProgress}
+          calmLights={calmLights}
+          muted={muted}
+          onToggleCalmLights={() => setCalmLights((prev) => !prev)}
+          onToggleMuted={() => setMuted((prev) => !prev)}
+          onProgressChange={onProgressChange}
+          onReturnToHallway={() => setBrainChamberOpen(false)}
         />
       )}
     </div>

@@ -3273,7 +3273,9 @@ canvas {
   .parlor-doors-grid,
   .detour-two-doors,
   .cup-pong-wrap,
-  .valves-grid {
+  .valves-grid,
+  .prism-bench-wrap,
+  .punnett-workbench-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -3570,6 +3572,541 @@ canvas {
   border-color: #fef08a;
   background: linear-gradient(180deg, #fbbf24, #d97706);
   color: #0b1120;
+}
+
+/* ============================================================================
+   DOOR 3: BRAIN CHAMBER I ("THE WAVE-9 TELEMETRY OBSERVATORY & PUNNETT ARRAY")
+   ============================================================================ */
+.gym-brain-cleared-badge {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.65), rgba(12, 74, 110, 0.85));
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.38);
+}
+
+.gym-all-cleared-badge {
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 900;
+  background: linear-gradient(180deg, #fde047, #d97706);
+  border: 1px solid #fef9c3;
+  color: #0b1120;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.5);
+}
+
+.brain-chamber-shell {
+  border-color: rgba(56, 189, 248, 0.72);
+  box-shadow: 0 28px 76px rgba(0, 0, 0, 0.88), 0 0 34px rgba(56, 189, 248, 0.22);
+}
+
+.brain-chamber-topbar {
+  background: linear-gradient(180deg, #091729 0%, #07101f 100%);
+  border-bottom-color: rgba(56, 189, 248, 0.4);
+}
+
+.brain-chamber-badge {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(12, 74, 110, 0.65);
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+}
+
+.brain-reliquary-jump {
+  border-color: #38bdf8;
+  background: rgba(12, 74, 110, 0.5);
+  color: #e0f2fe;
+}
+
+.brain-hero-frame {
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.brain-prop-btn {
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+}
+
+.brain-prop-btn:hover {
+  border-color: #7dd3fc;
+  color: #f0f9ff;
+}
+
+.brain-duck-prop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-color: rgba(250, 204, 21, 0.65);
+  color: #fef08a;
+}
+
+.einstein-duck-svg {
+  width: 30px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.brain-prop-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(9, 19, 36, 0.96);
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+  font-size: 13px;
+  line-height: 1.48;
+  text-align: left;
+}
+
+.brain-prop-visual {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.echo-doodle-svg {
+  width: 72px;
+  height: 52px;
+  flex-shrink: 0;
+}
+
+.brain-echo-banner {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.42), rgba(15, 23, 42, 0.92));
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.brain-beat-tag {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: #38bdf8;
+}
+
+.brain-card {
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.brain-console-powered {
+  border-color: rgba(56, 189, 248, 0.6);
+}
+
+/* BEAT 1: ORBITAL PRISM BANK-SHOT */
+.prism-bench-wrap {
+  display: grid;
+  grid-template-columns: minmax(280px, 560px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.prism-canvas-col {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(56, 189, 248, 0.5);
+  background: #07111f;
+}
+
+.prism-bench-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.prism-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prism-status-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.prism-mirror-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.prism-rotate-btn {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1.5px solid #ca8a04;
+  background: rgba(30, 41, 59, 0.95);
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.prism-rotate-btn:hover {
+  border-color: #fde047;
+  background: #1e3a5f;
+}
+
+.prism-action-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.prism-fire-btn {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: 1.5px solid #bae6fd;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #04111f;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.prism-fire-btn:hover {
+  filter: brightness(1.08);
+}
+
+.prism-unlocked-box {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(2, 132, 199, 0.25);
+  border: 1.5px solid #38bdf8;
+  color: #e0f2fe;
+}
+
+.prism-unlocked-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 4px;
+}
+
+.prism-unlocked-box p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* BEAT 2: INTERACTIVE 2x2 PUNNETT SCRATCHPAD & TELEMETRY DIALS */
+.punnett-workbench-grid {
+  display: grid;
+  grid-template-columns: minmax(250px, 340px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+
+.punnett-scratchpad-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(8, 16, 31, 0.92);
+  border: 1.5px solid rgba(56, 189, 248, 0.45);
+}
+
+.punnett-scratch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.punnett-scratch-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #7dd3fc;
+}
+
+.punnett-fill-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #38bdf8;
+  background: rgba(2, 132, 199, 0.35);
+  color: #e0f2fe;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.punnett-scratch-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.punnett-table {
+  display: grid;
+  grid-template-columns: 34px repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-items: stretch;
+}
+
+.punnett-corner,
+.punnett-axis-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.85);
+  color: #fde047;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.punnett-cell-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 58px;
+  padding: 6px;
+  border-radius: 9px;
+  border: 1.5px solid #475569;
+  background: rgba(15, 23, 42, 0.95);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+
+.punnett-cell-btn:hover {
+  border-color: #38bdf8;
+  transform: translateY(-1px);
+}
+
+.punnett-dom-lit {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.45), rgba(15, 23, 42, 0.95));
+  color: #e0f2fe;
+}
+
+.punnett-rec-lit {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.45), rgba(15, 23, 42, 0.95));
+  color: #fef3c7;
+}
+
+.punnett-cell-geno {
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.punnett-cell-pheno {
+  font-size: 10.5px;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+.punnett-tally-bar {
+  margin-top: auto;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  font-size: 12px;
+  color: #bae6fd;
+}
+
+.telemetry-dials-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.telemetry-dial-box {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: rgba(8, 16, 31, 0.92);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+}
+
+.telemetry-dial-eyebrow {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+  color: #38bdf8;
+  margin-bottom: 4px;
+}
+
+.telemetry-dial-question {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #f1f5f9;
+  margin-bottom: 10px;
+}
+
+.telemetry-options-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.telemetry-chip-btn {
+  min-height: 42px;
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1.5px solid #475569;
+  background: #132036;
+  color: #cbd5e1;
+  font-size: 13.5px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.telemetry-chip-btn:hover {
+  border-color: #7dd3fc;
+  color: #f8fafc;
+}
+
+.telemetry-chip-active {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.72), rgba(12, 74, 110, 0.85));
+  color: #fef9c3;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+}
+
+.brain-doors-label {
+  color: #38bdf8;
+}
+
+.brain-bulkhead-center {
+  border-color: rgba(56, 189, 248, 0.72);
+  background: linear-gradient(180deg, rgba(12, 74, 110, 0.45) 0%, #091322 100%);
+}
+
+.brain-bulkhead-aligned {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.72) 0%, rgba(14, 116, 144, 0.62) 100%);
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.52), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+}
+
+.detour-door-cobalt {
+  background: linear-gradient(180deg, rgba(12, 74, 110, 0.55) 0%, rgba(8, 17, 32, 0.96) 100%);
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.3);
+}
+
+.detour-door-cobalt:hover {
+  border-color: #bae6fd;
+  box-shadow: 0 0 32px rgba(56, 189, 248, 0.48);
+}
+
+.brain-reliquary-card {
+  border-color: #38bdf8;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.26), transparent 55%),
+    linear-gradient(180deg, #0b192e 0%, #09101d 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 34px rgba(56, 189, 248, 0.28);
+}
+
+.brain-reliquary-cleared-badge {
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #0284c7, #0c4a6e);
+  border: 1px solid #bae6fd;
+  color: #f0f9ff;
+  font-size: 12.5px;
+  font-weight: 900;
+}
+
+.brain-reliquary-primary {
+  border-color: #bae6fd;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #04111f;
+}
+
+/* ALL-3-DOORS CLEARED GRAND CELEBRATION */
+.all-doors-celebration-card {
+  margin-bottom: 16px;
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.34), rgba(12, 74, 110, 0.36), rgba(136, 19, 55, 0.32));
+  border: 2px solid #facc15;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.24);
+}
+
+.all-doors-eyebrow {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: #fde047;
+  margin-bottom: 4px;
+}
+
+.all-doors-heading {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fef9c3;
+}
+
+.all-doors-copy {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #e2e8f0;
+}
+
+.all-doors-shards-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.all-doors-shard-pill {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.shard-pill-heart {
+  background: rgba(159, 18, 57, 0.52);
+  border: 1px solid #fb7185;
+  color: #ffe4e6;
+}
+
+.shard-pill-hand {
+  background: rgba(146, 64, 14, 0.55);
+  border: 1px solid #fbbf24;
+  color: #fef3c7;
+}
+
+.shard-pill-brain {
+  background: rgba(12, 74, 110, 0.6);
+  border: 1px solid #38bdf8;
+  color: #e0f2fe;
 }
 
 

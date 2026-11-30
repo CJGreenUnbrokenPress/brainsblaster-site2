@@ -14,6 +14,7 @@ export interface GymQuestProgress {
   clearedChambers: Record<EngineSphereId, boolean>;
   heartShard?: string;
   handShard?: string;
+  brainShard?: string;
 }
 
 export const DEFAULT_GYM_QUEST_PROGRESS: GymQuestProgress = {
@@ -31,6 +32,7 @@ export const DEFAULT_GYM_QUEST_PROGRESS: GymQuestProgress = {
   },
   heartShard: undefined,
   handShard: undefined,
+  brainShard: undefined,
 };
 
 export interface CrewPodLog {
@@ -152,9 +154,9 @@ export const HALLWAY_DOORS: HallwayDoorMeta[] = [
     engineLabel: 'Engine III • Brain',
     trimColor: '#0284c7',
     glowColor: 'rgba(2, 132, 199, 0.48)',
-    badgeText: 'Threshold Cleared — Interior Engine Chamber Locking In Next Wave',
+    badgeText: 'Brain Chamber I Open — Enter The Wave-9 Observatory',
     loreInscription:
-      'Electric cobalt conduits link Room C105 directly to the Synapse Crown. Clear observation and calm deduction unlock the compass-eye lock.',
+      'Beyond this electric cobalt bulkhead rises Room C105’s rooftop genetics & star-telemetry dome. Step inside to align the Punnett Array and mint Brain Shard I.',
     shardPrompt: 'Enter a Keystone Shard phrase from Room C105 to test alignment...',
   },
 ];
@@ -224,6 +226,10 @@ export function loadGymQuestProgress(): GymQuestProgress {
       typeof parsed.handShard === 'string' && /^HND1-[A-Z0-9]{4}-[A-F0-9]{8}$/.test(parsed.handShard)
         ? parsed.handShard
         : undefined;
+    const brainShard =
+      typeof parsed.brainShard === 'string' && /^BRN1-[A-Z0-9]{4}-[A-F0-9]{8}$/.test(parsed.brainShard)
+        ? parsed.brainShard
+        : undefined;
     return {
       dunked,
       hallwayUnlocked: Boolean(parsed.hallwayUnlocked || allDunked),
@@ -231,10 +237,11 @@ export function loadGymQuestProgress(): GymQuestProgress {
       clearedChambers: {
         heart: Boolean(parsed.clearedChambers?.heart || heartShard),
         hand: Boolean(parsed.clearedChambers?.hand || handShard),
-        brain: Boolean(parsed.clearedChambers?.brain),
+        brain: Boolean(parsed.clearedChambers?.brain || brainShard),
       },
       heartShard,
       handShard,
+      brainShard,
     };
   } catch {
     return cloneDefaultProgress();
@@ -313,6 +320,28 @@ export async function mintHandShardToken(
 }
 
 /**
+ * Dynamically mints a Brain Shard I token (BRN1-XXXX-XXXXXXXX) from the solved Punnett ratio & deck count
+ * plus a random hex nibble without any static shard string in source code.
+ */
+export async function mintBrainShardToken(ratioCode: number, deckCount: number): Promise<string> {
+  const obsSeed = ratioCode * 19 + deckCount * 23;
+  const obsPrefix = (obsSeed % 1296).toString(36).padStart(2, '0').slice(-2);
+  let randHex = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const arr = new Uint8Array(1);
+    crypto.getRandomValues(arr);
+    randHex = arr[0].toString(16).padStart(2, '0');
+  } else {
+    randHex = Math.floor(Math.random() * 256)
+      .toString(16)
+      .padStart(2, '0');
+  }
+  const p = `${obsPrefix}${randHex}`.toLowerCase().replace(/[^a-z0-9]/g, '0').slice(0, 4);
+  const seal = (await unbrokenSha256('unbroken-brain-v1:bb:' + p)).slice(0, 8);
+  return `BRN1-${p.toUpperCase()}-${seal.toUpperCase()}`;
+}
+
+/**
  * Computes a Web Crypto SHA-256 hex digest on normalized (.trim().toLowerCase()) input.
  */
 export async function digestKeystoneSha256(input: string): Promise<string> {
@@ -337,5 +366,6 @@ function cloneDefaultProgress(): GymQuestProgress {
     clearedChambers: { ...DEFAULT_GYM_QUEST_PROGRESS.clearedChambers },
     heartShard: undefined,
     handShard: undefined,
+    brainShard: undefined,
   };
 }
