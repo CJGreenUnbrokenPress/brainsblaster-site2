@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
 import React, { useId } from 'react';
+import { SanctumEngineIcon } from './SanctumEmblems';
 
 interface IconProps {
   className?: string;
@@ -284,36 +285,5 @@ export function EngineEmblemIcon({
   engine: 'heart' | 'hand' | 'brain';
   className?: string;
 }) {
-  if (engine === 'heart') {
-    return (
-      <svg viewBox="0 0 20 20" className={className} aria-hidden="true" focusable="false">
-        <path
-          d="M10 17.2 C10 17.2, 3.2 12.8, 3.2 7.8 C3.2 5.3, 5.1 3.5, 7.4 3.5 C8.8 3.5, 9.6 4.2, 10 5.1 C10.4 4.2, 11.2 3.5, 12.6 3.5 C14.9 3.5, 16.8 5.3, 16.8 7.8 C16.8 12.8, 10 17.2, 10 17.2 Z"
-          fill="currentColor"
-          opacity="0.9"
-        />
-      </svg>
-    );
-  }
-  if (engine === 'hand') {
-    return (
-      <svg viewBox="0 0 20 20" className={className} aria-hidden="true" focusable="false">
-        <path
-          d="M10 2.4 L16.2 6.2 V13.8 L10 17.6 L3.8 13.8 V6.2 Z"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <path d="M10 5.8 L13.4 10 L10 14.2 L6.6 10 Z" fill="currentColor" opacity="0.9" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 20 20" className={className} aria-hidden="true" focusable="false">
-      <circle cx="10" cy="10" r="6.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M6.5 7 C8.5 8.8, 11.5 8.8, 13.5 7 M6.5 13 C8.5 11.2, 11.5 11.2, 13.5 13" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="10" cy="10" r="1.7" fill="currentColor" />
-    </svg>
-  );
+  return <SanctumEngineIcon engine={engine} className={className} />;
 }

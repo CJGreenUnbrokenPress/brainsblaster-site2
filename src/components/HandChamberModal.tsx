@@ -20,6 +20,7 @@ import {
   startHandChamberAudio,
   stopHandChamberAudio,
 } from '../utils/handChamberAudio';
+import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface HandChamberModalProps {
   questProgress: GymQuestProgress;
@@ -689,21 +690,10 @@ function BrassPressureDial({
 }
 
 /**
- * Upright Forged-Amber Anvil-Hand & Gear Medallion (Warm Harmonic Return Door)
+ * Upright Obsidian Sanctum Hands Doorway (Warm Harmonic Return Door)
  */
 function HarmonicAnvilHandEmblem() {
-  return (
-    <svg viewBox="0 0 64 64" className="detour-door-emblem" aria-hidden="true" focusable="false">
-      <circle cx="32" cy="32" r="28" fill="#1d140a" stroke="#f59e0b" strokeWidth="2.8" />
-      <path d="M16 46 H48 L44 52 H20 Z" fill="#f59e0b" />
-      <rect x="22" y="26" width="20" height="16" rx="4" fill="#475569" stroke="#fde047" strokeWidth="2" />
-      <rect x="22" y="15" width="4" height="12" rx="1.6" fill="#64748b" stroke="#fde047" strokeWidth="1.4" />
-      <rect x="27.4" y="12" width="4.2" height="15" rx="1.6" fill="#64748b" stroke="#fde047" strokeWidth="1.4" />
-      <rect x="33" y="13" width="4.2" height="14" rx="1.6" fill="#64748b" stroke="#fde047" strokeWidth="1.4" />
-      <rect x="38.5" y="17" width="3.8" height="10" rx="1.6" fill="#64748b" stroke="#fde047" strokeWidth="1.4" />
-      <circle cx="32" cy="34" r="4.5" fill="#f59e0b" stroke="#fef08a" strokeWidth="1.6" />
-    </svg>
-  );
+  return <SanctumDoorwaySvg engine="hand" className="detour-door-emblem detour-sanctum-portal" />;
 }
 
 /**
@@ -1350,7 +1340,10 @@ export default function HandChamberModal({
         {/* TOP HEADER BAR WITH WCAG-SAFE CALM LIGHTS & MUTE AUDIO TOGGLES */}
         <header className="heart-chamber-topbar hand-chamber-topbar">
           <div className="heart-topbar-left">
-            <span className="hand-chamber-badge">DOOR 2 • ENGINE II</span>
+            <span className="hand-chamber-badge ui-inline-row">
+              <SanctumEngineIcon engine="hand" className="sanctum-badge-svg" />
+              <span>DOOR 2 • ENGINE II</span>
+            </span>
             <h2 id="hand-chamber-title" className="heart-chamber-heading">
               {view === 'shop' && 'HAND CHAMBER I — THE BOILER-LINE THRUSTER RIG'}
               {view === 'detour' && 'DETOUR LABYRINTH — THE SERVICE ALLEY LOADING DOCK'}
@@ -1363,10 +1356,11 @@ export default function HandChamberModal({
             {questProgress.handShard && view !== 'reliquary' && (
               <button
                 type="button"
-                className="gym-tool-btn hand-reliquary-jump"
+                className="gym-tool-btn hand-reliquary-jump ui-inline-btn"
                 onClick={() => setView('reliquary')}
               >
-                🛠️ View Minted Shard
+                <SanctumEngineIcon engine="hand" className="sanctum-hud-svg" />
+                <span>View Minted Shard</span>
               </button>
             )}
             <button
@@ -1555,25 +1549,32 @@ export default function HandChamberModal({
 
                         <button
                           type="button"
-                          className={`parlor-door-btn hand-hatch-center ${
+                          className={`parlor-door-btn hand-hatch-center sanctum-bulkhead-btn ${
                             isManifoldAligned ? 'hand-hatch-aligned' : ''
                           }`}
                           onClick={() => handleEnterHatch('center')}
                           disabled={mintingShard}
                         >
-                          <span className="parlor-door-tag">
-                            {isManifoldAligned
-                              ? 'ALL 3 GREEN LATCHES LOCKED'
-                              : 'CENTER FORGED-AMBER HATCH'}
-                          </span>
-                          <span className="parlor-door-name">
-                            🛠️ Harmonic Forged-Amber Anvil-Hand Hatch
-                          </span>
-                          <span className="parlor-door-status">
-                            {isManifoldAligned
-                              ? '45 / 30 / 45 PSI (120 PSI • 0° Drift) — Step through to mint Hand Shard I'
-                              : `Current rig: ${portPsi} / ${centerPsi} / ${starboardPsi} PSI — Step through to test hatch`}
-                          </span>
+                          <SanctumDoorwaySvg
+                            engine="hand"
+                            cleared={isManifoldAligned}
+                            className="bulkhead-sanctum-portal"
+                          />
+                          <div className="sanctum-bulkhead-copy">
+                            <span className="parlor-door-tag">
+                              {isManifoldAligned
+                                ? 'ALL 3 GREEN LATCHES LOCKED'
+                                : 'CENTER FORGED-AMBER HATCH'}
+                            </span>
+                            <span className="parlor-door-name">
+                              Harmonic Forged-Amber Anvil-Hand Hatch
+                            </span>
+                            <span className="parlor-door-status">
+                              {isManifoldAligned
+                                ? '45 / 30 / 45 PSI (120 PSI • 0° Drift) — Step through to mint Hand Shard I'
+                                : `Current rig: ${portPsi} / ${centerPsi} / ${starboardPsi} PSI — Step through to test hatch`}
+                            </span>
+                          </div>
                         </button>
 
                         <button
@@ -1733,12 +1734,23 @@ export default function HandChamberModal({
           {view === 'reliquary' && (
             <div className="reliquary-view">
               <div className="reliquary-card hand-reliquary-card">
-                <div className="reliquary-badge-row">
-                  <span className="hand-reliquary-cleared-badge">🛠️ Hand Door: CLEARED</span>
-                  <span className="reliquary-engine-tag">ENGINE II • BOILER-LINE THRUSTER RIG</span>
+                <div className="reliquary-hero-row">
+                  <SanctumDoorwaySvg
+                    engine="hand"
+                    cleared={true}
+                    className="reliquary-sanctum-portal"
+                  />
+                  <div className="reliquary-hero-copy">
+                    <div className="reliquary-badge-row">
+                      <span className="hand-reliquary-cleared-badge ui-inline-row">
+                        <SanctumEngineIcon engine="hand" className="sanctum-hud-svg" />
+                        <span>Hand Door: CLEARED</span>
+                      </span>
+                      <span className="reliquary-engine-tag">ENGINE II • BOILER-LINE THRUSTER RIG</span>
+                    </div>
+                    <h3 className="reliquary-heading">Hand Shard I Minted</h3>
+                  </div>
                 </div>
-
-                <h3 className="reliquary-heading">Hand Shard I Minted</h3>
                 <p className="reliquary-subcopy">
                   Hull equilibrium held cleanly at <strong>120 PSI</strong> (Port 45 PSI • Center 30
                   PSI • Starboard 45 PSI, 0° Hull Drift) with zero blown gaskets. Your cryptographic

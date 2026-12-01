@@ -5,8 +5,8 @@ import {
   BasketballEngineIcon,
   BlasterIcon,
   DeckCardsIcon,
-  EngineEmblemIcon,
 } from './GameIcons';
+import { SanctumEngineIcon } from './SanctumEmblems';
 
 interface ThresholdCurtainProps {
   seriesTitle: string;
@@ -188,18 +188,18 @@ export default function ThresholdCurtain({
 
               <div className="aux-bulkhead-meta">
                 <div className="engine-socket-row" aria-label="Three Engines Quest Status">
-                  <span className={`engine-socket ${heartLit ? 'engine-socket-heart-lit' : ''}`}>
-                    <EngineEmblemIcon engine="heart" />
+                  <span className={`engine-socket engine-socket-heart ${heartLit ? 'engine-socket-heart-lit' : ''}`}>
+                    <SanctumEngineIcon engine="heart" className="sanctum-socket-svg" />
                     <span>Heart {questProgress.clearedChambers.heart ? '✓' : heartLit ? '●' : '○'}</span>
                   </span>
                   <span className="engine-socket-sep" aria-hidden="true">·</span>
-                  <span className={`engine-socket ${handLit ? 'engine-socket-hand-lit' : ''}`}>
-                    <EngineEmblemIcon engine="hand" />
+                  <span className={`engine-socket engine-socket-hand ${handLit ? 'engine-socket-hand-lit' : ''}`}>
+                    <SanctumEngineIcon engine="hand" className="sanctum-socket-svg" />
                     <span>Hand {questProgress.clearedChambers.hand ? '✓' : handLit ? '●' : '○'}</span>
                   </span>
                   <span className="engine-socket-sep" aria-hidden="true">·</span>
-                  <span className={`engine-socket ${brainLit ? 'engine-socket-brain-lit' : ''}`}>
-                    <EngineEmblemIcon engine="brain" />
+                  <span className={`engine-socket engine-socket-brain ${brainLit ? 'engine-socket-brain-lit' : ''}`}>
+                    <SanctumEngineIcon engine="brain" className="sanctum-socket-svg" />
                     <span>Brain {questProgress.clearedChambers.brain ? '✓' : brainLit ? '●' : '○'}</span>
                   </span>
                 </div>

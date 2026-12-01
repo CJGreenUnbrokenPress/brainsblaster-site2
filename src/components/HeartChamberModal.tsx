@@ -20,6 +20,7 @@ import {
   startHeartChamberAudio,
   stopHeartChamberAudio,
 } from '../utils/heartChamberAudio';
+import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface HeartChamberModalProps {
   questProgress: GymQuestProgress;
@@ -674,29 +675,10 @@ function PrecinctDetourCanvas({
 }
 
 /**
- * Upright Pulse-Heart & Ember Medallion (Harmonic Crimson Return Door Iconology)
+ * Upright Obsidian Sanctum Heart Doorway (Harmonic Crimson Return Door Iconology)
  */
 function HarmonicHeartEmblem() {
-  return (
-    <svg viewBox="0 0 64 64" className="detour-door-emblem" aria-hidden="true" focusable="false">
-      <circle cx="32" cy="32" r="28" fill="#1e0b13" stroke="#f43f5e" strokeWidth="2.8" />
-      <path
-        d="M32 50 C21 41 13 33 13 24 C13 18 18 14 23.8 15 C27.6 15.6 30.2 18.2 32 21 C33.8 18.2 36.4 15.6 40.2 15 C46 14 51 18 51 24 C51 33 43 41 32 50 Z"
-        fill="#e11d48"
-        stroke="#fda4af"
-        strokeWidth="2"
-      />
-      <path
-        d="M19 30 H26 L29.5 23 L34 37 L37.5 30 H45"
-        fill="none"
-        stroke="#fef08a"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="32" cy="11" r="2.6" fill="#fbbf24" />
-    </svg>
-  );
+  return <SanctumDoorwaySvg engine="heart" className="detour-door-emblem detour-sanctum-portal" />;
 }
 
 /**
@@ -949,7 +931,10 @@ export default function HeartChamberModal({
         {/* TOP HEADER BAR WITH WCAG-SAFE CALM LIGHTS & MUTE AUDIO TOGGLES */}
         <header className="heart-chamber-topbar">
           <div className="heart-topbar-left">
-            <span className="heart-chamber-badge">DOOR 1 • ENGINE I</span>
+            <span className="heart-chamber-badge ui-inline-row">
+              <SanctumEngineIcon engine="heart" className="sanctum-badge-svg" />
+              <span>DOOR 1 • ENGINE I</span>
+            </span>
             <h2 id="heart-chamber-title" className="heart-chamber-heading">
               {view === 'triage' && 'HEART CHAMBER I — THE TRIAGE PARLOR'}
               {view === 'detour' && 'DETOUR LABYRINTH — THE PRECINCT ALLEY OFFICE'}
@@ -962,10 +947,11 @@ export default function HeartChamberModal({
             {questProgress.heartShard && view !== 'reliquary' && (
               <button
                 type="button"
-                className="gym-tool-btn heart-reliquary-jump"
+                className="gym-tool-btn heart-reliquary-jump ui-inline-btn"
                 onClick={() => setView('reliquary')}
               >
-                ❤️ View Minted Shard
+                <SanctumEngineIcon engine="heart" className="sanctum-hud-svg" />
+                <span>View Minted Shard</span>
               </button>
             )}
             <button
@@ -1199,8 +1185,9 @@ export default function HeartChamberModal({
                     </div>
                     {pegSolved ? (
                       <div className="peg-unlocked-box">
-                        <div className="peg-unlocked-title">
-                          ❤️ Cold-Iron Crimson Heart Peg Seated!
+                        <div className="peg-unlocked-title ui-inline-row">
+                          <SanctumEngineIcon engine="heart" className="sanctum-hud-svg" />
+                          <span>Cold-Iron Crimson Heart Peg Seated!</span>
                         </div>
                         <p>
                           The parlor table latch clicks open. Power now flows to the{' '}
@@ -1357,25 +1344,32 @@ export default function HeartChamberModal({
 
                         <button
                           type="button"
-                          className={`parlor-door-btn parlor-door-center ${
+                          className={`parlor-door-btn parlor-door-center sanctum-bulkhead-btn ${
                             isTrueHarmonicConfig ? 'parlor-door-aligned' : ''
                           }`}
                           onClick={() => handleEnterParlorDoor('center')}
                           disabled={mintingShard}
                         >
-                          <span className="parlor-door-tag">
-                            {isTrueHarmonicConfig
-                              ? 'HARMONIC RESONANCE ALIGNED'
-                              : 'CENTRAL BULKHEAD'}
-                          </span>
-                          <span className="parlor-door-name">
-                            ❤️ Harmonic Crimson Pulse-Heart Door
-                          </span>
-                          <span className="parlor-door-status">
-                            {isTrueHarmonicConfig
-                              ? 'Pods 2 + 4 + 5 locked at 64 BPM — Step through to mint Heart Shard I'
-                              : `Current feed: ${selectedPods.length}/3 pods @ ${dialBpm} BPM — Step through to test route`}
-                          </span>
+                          <SanctumDoorwaySvg
+                            engine="heart"
+                            cleared={isTrueHarmonicConfig}
+                            className="bulkhead-sanctum-portal"
+                          />
+                          <div className="sanctum-bulkhead-copy">
+                            <span className="parlor-door-tag">
+                              {isTrueHarmonicConfig
+                                ? 'HARMONIC RESONANCE ALIGNED'
+                                : 'CENTRAL BULKHEAD'}
+                            </span>
+                            <span className="parlor-door-name">
+                              Harmonic Crimson Pulse-Heart Door
+                            </span>
+                            <span className="parlor-door-status">
+                              {isTrueHarmonicConfig
+                                ? 'Pods 2 + 4 + 5 locked at 64 BPM — Step through to mint Heart Shard I'
+                                : `Current feed: ${selectedPods.length}/3 pods @ ${dialBpm} BPM — Step through to test route`}
+                            </span>
+                          </div>
                         </button>
 
                         <button
@@ -1532,12 +1526,23 @@ export default function HeartChamberModal({
           {view === 'reliquary' && (
             <div className="reliquary-view">
               <div className="reliquary-card">
-                <div className="reliquary-badge-row">
-                  <span className="reliquary-cleared-badge">❤️ Heart Door: CLEARED</span>
-                  <span className="reliquary-engine-tag">ENGINE I • THE TRIAGE PARLOR</span>
+                <div className="reliquary-hero-row">
+                  <SanctumDoorwaySvg
+                    engine="heart"
+                    cleared={true}
+                    className="reliquary-sanctum-portal"
+                  />
+                  <div className="reliquary-hero-copy">
+                    <div className="reliquary-badge-row">
+                      <span className="reliquary-cleared-badge ui-inline-row">
+                        <SanctumEngineIcon engine="heart" className="sanctum-hud-svg" />
+                        <span>Heart Door: CLEARED</span>
+                      </span>
+                      <span className="reliquary-engine-tag">ENGINE I • THE TRIAGE PARLOR</span>
+                    </div>
+                    <h3 className="reliquary-heading">Heart Shard I Minted</h3>
+                  </div>
                 </div>
-
-                <h3 className="reliquary-heading">Heart Shard I Minted</h3>
                 <p className="reliquary-subcopy">
                   Clanker cold-math overridden. Mara (Pod 2), Tomás (Pod 4), and Lin (Pod 5) are
                   stabilized in a 64 BPM mutual life-support loop. Your cryptographic Heart Shard I

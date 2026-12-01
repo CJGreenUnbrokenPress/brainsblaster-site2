@@ -14,6 +14,19 @@
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Unbroken Press Three-Engine Sanctum Canonical Palette */
+  --sanctum-obsidian-bg: #0B0D13;
+  --sanctum-stone-mid: #161925;
+  --sanctum-stone-bevel: #2A3042;
+  --engine-heart-core: #E11D48;
+  --engine-heart-glow: #FB7185;
+  --engine-heart-deep: #4C0519;
+  --engine-hands-core: #D97706;
+  --engine-hands-glow: #FBBF24;
+  --engine-hands-deep: #451A03;
+  --engine-brain-core: #0284C7;
+  --engine-brain-glow: #22D3EE;
+  --engine-brain-deep: #082F49;
 }
 
 * {
@@ -4707,6 +4720,418 @@ canvas {
   animation: modalFloatSlow 2.6s ease-in-out 0.35s infinite;
 }
 
+/* ============================================================================
+   UNBROKEN PRESS THREE-ENGINE SANCTUM STANDARDIZATION
+   Canonical Obsidian Archways, Engine Icons & HUD Shard Badges
+   ============================================================================ */
+.sanctum-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  transition: transform 180ms var(--ease-snappy), filter 180ms ease;
+}
+
+.sanctum-icon-heart {
+  color: var(--engine-heart-glow);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--engine-heart-core) 68%, transparent));
+}
+
+.sanctum-icon-hands {
+  color: var(--engine-hands-glow);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--engine-hands-core) 68%, transparent));
+}
+
+.sanctum-icon-brain {
+  color: var(--engine-brain-glow);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--engine-brain-core) 72%, transparent));
+}
+
+.sanctum-socket-svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sanctum-hud-svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Obsidian Sanctum Archway Doorway SVG */
+@keyframes sanctumFissureBreathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes sanctumSparkDrift {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0px);
+  }
+  50% {
+    opacity: 0.98;
+    transform: translateY(-2.2px);
+  }
+}
+
+.sanctum-doorway-svg {
+  display: block;
+  flex-shrink: 0;
+  transition: transform 200ms var(--ease-snappy), filter 200ms ease;
+}
+
+.sanctum-doorway-heart {
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--engine-heart-core) 42%, transparent));
+}
+
+.sanctum-doorway-hands {
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--engine-hands-core) 42%, transparent));
+}
+
+.sanctum-doorway-brain {
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--engine-brain-core) 45%, transparent));
+}
+
+.sanctum-doorway-cleared {
+  filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--engine-hands-glow) 55%, transparent));
+}
+
+.sanctum-door-fissures {
+  animation: sanctumFissureBreathe 3.2s ease-in-out infinite;
+}
+
+.sanctum-door-sparks {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sanctumSparkDrift 3.6s ease-in-out infinite;
+}
+
+/* Threshold Curtain Engine Sockets */
+.engine-socket {
+  background: var(--sanctum-obsidian-bg);
+  border: 1px solid var(--sanctum-stone-bevel);
+}
+
+.engine-socket-heart-lit {
+  background: linear-gradient(135deg, var(--engine-heart-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-heart-glow);
+  color: #FFE4E6;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--engine-heart-core) 44%, transparent);
+}
+
+.engine-socket-hand-lit {
+  background: linear-gradient(135deg, var(--engine-hands-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-hands-glow);
+  color: #FEF3C7;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--engine-hands-core) 44%, transparent);
+}
+
+.engine-socket-brain-lit {
+  background: linear-gradient(135deg, var(--engine-brain-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-brain-glow);
+  color: #CFFAFE;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--engine-brain-core) 46%, transparent);
+}
+
+/* ThreeDoorsHub Obsidian Sanctum Doorway Cards & Modal */
+.door-card {
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border-color: var(--sanctum-stone-bevel);
+}
+
+.door-card-heart {
+  border-color: color-mix(in srgb, var(--engine-heart-core) 68%, var(--sanctum-stone-bevel));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--engine-heart-glow) 22%, transparent),
+    0 8px 22px rgba(5, 8, 18, 0.55);
+}
+
+.door-card-hand {
+  border-color: color-mix(in srgb, var(--engine-hands-core) 68%, var(--sanctum-stone-bevel));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--engine-hands-glow) 22%, transparent),
+    0 8px 22px rgba(5, 8, 18, 0.55);
+}
+
+.door-card-brain {
+  border-color: color-mix(in srgb, var(--engine-brain-core) 72%, var(--sanctum-stone-bevel));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--engine-brain-glow) 22%, transparent),
+    0 8px 22px rgba(5, 8, 18, 0.55);
+}
+
+.door-card-heart:hover {
+  border-color: var(--engine-heart-glow);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--engine-heart-core) 36%, transparent);
+}
+
+.door-card-hand:hover {
+  border-color: var(--engine-hands-glow);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--engine-hands-core) 36%, transparent);
+}
+
+.door-card-brain:hover {
+  border-color: var(--engine-brain-glow);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--engine-brain-core) 38%, transparent);
+}
+
+.door-card:hover .door-sanctum-portal {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.door-sanctum-portal {
+  width: 60px;
+  height: 76px;
+}
+
+.door-modal-portal {
+  width: 66px;
+  height: 84px;
+}
+
+.door-modal-heart,
+.airlock-heart {
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border-color: var(--engine-heart-glow);
+  box-shadow:
+    0 20px 55px rgba(5, 8, 18, 0.85),
+    0 0 32px color-mix(in srgb, var(--engine-heart-core) 32%, transparent);
+}
+
+.door-modal-hand,
+.airlock-hand {
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border-color: var(--engine-hands-glow);
+  box-shadow:
+    0 20px 55px rgba(5, 8, 18, 0.85),
+    0 0 32px color-mix(in srgb, var(--engine-hands-core) 32%, transparent);
+}
+
+.door-modal-brain,
+.airlock-brain {
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border-color: var(--engine-brain-glow);
+  box-shadow:
+    0 20px 55px rgba(5, 8, 18, 0.85),
+    0 0 32px color-mix(in srgb, var(--engine-brain-core) 35%, transparent);
+}
+
+.airlock-sanctum-portal {
+  width: 66px;
+  height: 84px;
+}
+
+/* Gym Topbar HUD Sphere Chips & Cleared Badges */
+.gym-sphere-chip,
+.gym-heart-cleared-badge,
+.gym-hand-cleared-badge,
+.gym-brain-cleared-badge,
+.all-doors-shard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gym-sphere-chip {
+  background: var(--sanctum-obsidian-bg);
+  border-color: var(--sanctum-stone-bevel);
+}
+
+.gym-sphere-chip.chip-heart-lit,
+.gym-heart-cleared-badge,
+.reliquary-cleared-badge,
+.shard-pill-heart {
+  background: linear-gradient(135deg, var(--engine-heart-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-heart-glow);
+  color: #FFE4E6;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--engine-heart-core) 38%, transparent);
+}
+
+.gym-sphere-chip.chip-hand-lit,
+.gym-hand-cleared-badge,
+.hand-reliquary-cleared-badge,
+.shard-pill-hand {
+  background: linear-gradient(135deg, var(--engine-hands-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-hands-glow);
+  color: #FEF3C7;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--engine-hands-core) 38%, transparent);
+}
+
+.gym-sphere-chip.chip-brain-lit,
+.gym-brain-cleared-badge,
+.brain-reliquary-cleared-badge,
+.shard-pill-brain {
+  background: linear-gradient(135deg, var(--engine-brain-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-brain-glow);
+  color: #CFFAFE;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--engine-brain-core) 42%, transparent);
+}
+
+/* Chamber Detour Obsidian Sanctum Door Cards & Reliquaries */
+.detour-sanctum-portal {
+  width: 72px;
+  height: 92px;
+}
+
+.detour-door-crimson {
+  background: linear-gradient(135deg, var(--engine-heart-deep) 0%, var(--sanctum-obsidian-bg) 72%);
+  border-color: var(--engine-heart-core);
+}
+
+.detour-door-crimson:hover {
+  border-color: var(--engine-heart-glow);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--engine-heart-core) 42%, transparent);
+}
+
+.detour-door-amber {
+  background: linear-gradient(135deg, var(--engine-hands-deep) 0%, var(--sanctum-obsidian-bg) 72%);
+  border-color: var(--engine-hands-core);
+}
+
+.detour-door-amber:hover {
+  border-color: var(--engine-hands-glow);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--engine-hands-core) 42%, transparent);
+}
+
+.detour-door-cobalt {
+  background: linear-gradient(135deg, var(--engine-brain-deep) 0%, var(--sanctum-obsidian-bg) 72%);
+  border-color: var(--engine-brain-core);
+}
+
+.detour-door-cobalt:hover {
+  border-color: var(--engine-brain-glow);
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--engine-brain-core) 44%, transparent);
+}
+
+.reliquary-card {
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border-color: var(--engine-heart-glow);
+}
+
+.hand-reliquary-card {
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border-color: var(--engine-hands-glow);
+}
+
+.brain-reliquary-card {
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border-color: var(--engine-brain-glow);
+}
+
+.sanctum-badge-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.heart-chamber-badge {
+  background: linear-gradient(135deg, var(--engine-heart-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-heart-glow);
+  color: #FFE4E6;
+}
+
+.hand-chamber-badge {
+  background: linear-gradient(135deg, var(--engine-hands-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-hands-glow);
+  color: #FEF3C7;
+}
+
+.brain-chamber-badge {
+  background: linear-gradient(135deg, var(--engine-brain-deep), var(--sanctum-obsidian-bg));
+  border-color: var(--engine-brain-glow);
+  color: #CFFAFE;
+}
+
+.sanctum-bulkhead-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+}
+
+.sanctum-bulkhead-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bulkhead-sanctum-portal {
+  width: 50px;
+  height: 64px;
+}
+
+.parlor-door-center {
+  border-color: var(--engine-heart-core);
+}
+
+.parlor-door-center.parlor-door-aligned {
+  border-color: var(--engine-heart-glow);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--engine-heart-core) 48%, transparent);
+}
+
+.hand-hatch-center {
+  border-color: var(--engine-hands-core);
+}
+
+.hand-hatch-center.hand-hatch-aligned {
+  border-color: var(--engine-hands-glow);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--engine-hands-core) 48%, transparent);
+}
+
+.brain-bulkhead-center {
+  border-color: var(--engine-brain-core);
+}
+
+.brain-bulkhead-center.brain-bulkhead-aligned {
+  border-color: var(--engine-brain-glow);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--engine-brain-core) 50%, transparent);
+}
+
+.reliquary-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.reliquary-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.reliquary-hero-copy .reliquary-badge-row {
+  margin-bottom: 0;
+}
+
+.reliquary-hero-copy .reliquary-heading {
+  margin: 0;
+}
+
+.reliquary-sanctum-portal {
+  width: 72px;
+  height: 92px;
+}
+
+@media (max-width: 560px) {
+  .reliquary-hero-row {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .reliquary-hero-copy .reliquary-badge-row {
+    justify-content: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .neon-launch-btn::after,
   .hud-score-pop,
@@ -4722,7 +5147,9 @@ canvas {
   .life-pill.life-critical .icon-heart,
   #center-core:not(.core-recoil),
   .modal-coin-float,
-  .modal-trophy-float {
+  .modal-trophy-float,
+  .sanctum-door-fissures,
+  .sanctum-door-sparks {
     animation: none !important;
   }
 
@@ -4738,10 +5165,13 @@ canvas {
   #center-core,
   #flashcard-box,
   .ui-svg-icon,
-  .ui-svg-icon-sm {
+  .ui-svg-icon-sm,
+  .sanctum-icon,
+  .sanctum-doorway-svg {
     transition: none !important;
   }
 }
+
 
 
 

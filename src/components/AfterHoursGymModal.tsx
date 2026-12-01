@@ -12,6 +12,7 @@ import {
   saveGymQuestProgress,
   verifyKeystoneShard,
 } from '../data/gymQuest';
+import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 import {
   setGymAudioMuted,
   sfxBeachBallBoing,
@@ -124,24 +125,24 @@ const SOLID_COLORS: Record<
   { main: string; light: string; dark: string; rim: string; label: string }
 > = {
   heart: {
-    main: '#dc2626',
-    light: '#fda4af',
-    dark: '#7f1d1d',
-    rim: '#f43f5e',
+    main: '#E11D48',
+    light: '#FFE4E6',
+    dark: '#4C0519',
+    rim: '#FB7185',
     label: 'Solid Crimson Heart Sphere',
   },
   hand: {
-    main: '#d97706',
-    light: '#fef08a',
-    dark: '#78350f',
-    rim: '#fbbf24',
+    main: '#D97706',
+    light: '#FEF3C7',
+    dark: '#451A03',
+    rim: '#FBBF24',
     label: 'Solid Forged Amber-Gold Hand Sphere',
   },
   brain: {
-    main: '#0284c7',
-    light: '#7dd3fc',
-    dark: '#0c4a6e',
-    rim: '#38bdf8',
+    main: '#0284C7',
+    light: '#CFFAFE',
+    dark: '#082F49',
+    rim: '#22D3EE',
     label: 'Solid Electric Cobalt Brain Sphere',
   },
 };
@@ -264,43 +265,19 @@ function createDiscoFlecks(): DiscoFleck[] {
   }));
 }
 
-function AirlockDoorEmblem({ doorId }: { doorId: EngineSphereId }) {
-  if (doorId === 'heart') {
-    return (
-      <svg viewBox="0 0 64 64" className="airlock-emblem-svg" aria-hidden="true" focusable="false">
-        <circle cx="32" cy="32" r="28" fill="#180d14" stroke="#e11d48" strokeWidth="2.8" />
-        <path
-          d="M32 49 C22 41 14 34 14 25 C14 19 19 15 24.5 16 C28 16.5 30.5 18.8 32 21.2 C33.5 18.8 36 16.5 39.5 16 C45 15 50 19 50 25 C50 34 42 41 32 49 Z"
-          fill="#e11d48"
-          stroke="#fda4af"
-          strokeWidth="2"
-        />
-        <path d="M21 30 H27 L30 24 L34 36 L37 30 H43" fill="none" stroke="#fef08a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  if (doorId === 'hand') {
-    return (
-      <svg viewBox="0 0 64 64" className="airlock-emblem-svg" aria-hidden="true" focusable="false">
-        <circle cx="32" cy="32" r="28" fill="#1a140c" stroke="#f59e0b" strokeWidth="2.8" />
-        <path d="M16 45 H48 L44 51 H20 Z" fill="#f59e0b" />
-        <rect x="22" y="26" width="20" height="16" rx="4" fill="#475569" stroke="#fcd34d" strokeWidth="2" />
-        <rect x="22" y="15" width="4" height="12" rx="1.8" fill="#64748b" stroke="#fcd34d" strokeWidth="1.4" />
-        <rect x="27.4" y="12" width="4.2" height="15" rx="1.8" fill="#64748b" stroke="#fcd34d" strokeWidth="1.4" />
-        <rect x="33" y="13" width="4.2" height="14" rx="1.8" fill="#64748b" stroke="#fcd34d" strokeWidth="1.4" />
-        <rect x="38.5" y="17" width="3.8" height="10" rx="1.8" fill="#64748b" stroke="#fcd34d" strokeWidth="1.4" />
-        <circle cx="32" cy="34" r="4.2" fill="#f59e0b" stroke="#fef08a" strokeWidth="1.5" />
-      </svg>
-    );
-  }
+function AirlockDoorEmblem({
+  doorId,
+  cleared = false,
+}: {
+  doorId: EngineSphereId;
+  cleared?: boolean;
+}) {
   return (
-    <svg viewBox="0 0 64 64" className="airlock-emblem-svg" aria-hidden="true" focusable="false">
-      <circle cx="32" cy="32" r="28" fill="#0c1829" stroke="#38bdf8" strokeWidth="2.8" />
-      <polygon points="32,12 37,22 48,22 39,29 42,40 32,33 22,40 25,29 16,22 27,22" fill="none" stroke="#38bdf8" strokeWidth="2" />
-      <circle cx="32" cy="31" r="10" fill="#0f172a" stroke="#00e5ff" strokeWidth="2.2" />
-      <circle cx="32" cy="31" r="4" fill="#fde047" />
-      <line x1="32" y1="41" x2="32" y2="52" stroke="#00e5ff" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
+    <SanctumDoorwaySvg
+      engine={doorId}
+      cleared={cleared}
+      className="airlock-emblem-svg airlock-sanctum-portal"
+    />
   );
 }
 
@@ -1407,85 +1384,222 @@ export default function AfterHoursGymModal({
         ctx.stroke();
       }
 
-      // Draw THREE DISTINCT ONWARD ENGINE DOORS
+      // Draw THREE CANONICAL OBSIDIAN SANCTUM ENGINE DOORWAYS
       HALLWAY_DOORS.forEach((door) => {
         const rect = HALLWAY_DOOR_RECTS[door.id];
         const isActive = s.hoveredDoor === door.id || s.nearDoor === door.id;
         const isCleared = progressRef.current.clearedChambers[door.id];
+        const pal =
+          door.id === 'heart'
+            ? { core: '#E11D48', glow: '#FB7185', deep: '#4C0519', spark: '#FFE4E6' }
+            : door.id === 'hand'
+              ? { core: '#D97706', glow: '#FBBF24', deep: '#451A03', spark: '#FEF3C7' }
+              : { core: '#0284C7', glow: '#22D3EE', deep: '#082F49', spark: '#CFFAFE' };
 
         ctx.save();
-        // Doorway glow aura
-        const pulse = calm ? 0.55 : 0.45 + 0.22 * Math.sin(t * 2.2 + (door.id === 'heart' ? 0 : door.id === 'hand' ? 2 : 4));
-        ctx.shadowColor = door.trimColor;
-        ctx.shadowBlur = isActive ? 22 : 12 * pulse;
+        const cx = rect.x + rect.w / 2;
+        const cy = rect.y + 62;
+        const pulse = calm
+          ? 0.65
+          : 0.55 + 0.25 * Math.sin(t * 2.1 + (door.id === 'heart' ? 0 : door.id === 'hand' ? 2.1 : 4.2));
 
-        ctx.fillStyle = '#0c1322';
-        ctx.strokeStyle = isCleared ? '#facc15' : door.trimColor;
-        ctx.lineWidth = isActive ? 4 : 3;
+        // Obsidian Stone Archway Frame + Engine Rim Glow
+        ctx.shadowColor = isCleared ? '#FBBF24' : pal.glow;
+        ctx.shadowBlur = isActive ? 22 : 12 * pulse;
+        ctx.fillStyle = '#161925';
+        ctx.strokeStyle = isCleared ? '#FBBF24' : pal.glow;
+        ctx.lineWidth = isActive ? 3.2 : 2.2;
         ctx.beginPath();
-        ctx.roundRect(rect.x, rect.y, rect.w, rect.h, [16, 16, 4, 4]);
+        ctx.moveTo(rect.x + 6, rect.y + rect.h - 2);
+        ctx.lineTo(rect.x + 6, rect.y + 54);
+        ctx.quadraticCurveTo(rect.x + 6, rect.y + 4, cx, rect.y + 4);
+        ctx.quadraticCurveTo(rect.x + rect.w - 6, rect.y + 4, rect.x + rect.w - 6, rect.y + 54);
+        ctx.lineTo(rect.x + rect.w - 6, rect.y + rect.h - 2);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
         ctx.shadowBlur = 0;
 
-        // Inner recessed door panel
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.fillRect(rect.x + 10, rect.y + 12, rect.w - 20, rect.h - 22);
+        // Carved Stone Columns (Left & Right)
+        ctx.fillStyle = '#2A3042';
+        ctx.fillRect(rect.x + 3, rect.y + 48, 12, 6);
+        ctx.fillRect(rect.x + rect.w - 15, rect.y + 48, 12, 6);
+        ctx.fillStyle = '#161925';
+        ctx.strokeStyle = '#2A3042';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(rect.x + 5, rect.y + 54, 9, rect.h - 58);
+        ctx.strokeRect(rect.x + 5, rect.y + 54, 9, rect.h - 58);
+        ctx.fillRect(rect.x + rect.w - 14, rect.y + 54, 9, rect.h - 58);
+        ctx.strokeRect(rect.x + rect.w - 14, rect.y + 54, 9, rect.h - 58);
 
-        // Center Door Crest
-        const cx = rect.x + rect.w / 2;
-        const cy = rect.y + 62;
-        ctx.fillStyle = door.trimColor;
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2;
+        // Vaulted Obsidian Double Door Recess
+        ctx.fillStyle = '#0B0D13';
+        ctx.strokeStyle = '#2A3042';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(rect.x + 17, rect.y + rect.h - 6);
+        ctx.lineTo(rect.x + 17, rect.y + 56);
+        ctx.quadraticCurveTo(rect.x + 17, rect.y + 18, cx, rect.y + 18);
+        ctx.quadraticCurveTo(rect.x + rect.w - 17, rect.y + 18, rect.x + rect.w - 17, rect.y + 56);
+        ctx.lineTo(rect.x + rect.w - 17, rect.y + rect.h - 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Ambient Radial Core Glow inside Recess
+        const auraGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 48);
+        auraGrad.addColorStop(0, pal.glow + '66');
+        auraGrad.addColorStop(0.55, pal.core + '30');
+        auraGrad.addColorStop(1, 'rgba(11, 13, 19, 0)');
+        ctx.fillStyle = auraGrad;
+        ctx.fill();
+
+        // Bolted Vertical Center Seam
+        ctx.fillStyle = '#161925';
+        ctx.fillRect(cx - 2.5, rect.y + 20, 5, rect.h - 28);
+
+        // 4-Quadrant Radiating Energy Fissures (Arterial / Forge / Neural)
+        ctx.save();
+        ctx.strokeStyle = pal.glow;
+        ctx.lineWidth = 1.3;
+        ctx.globalAlpha = 0.52 + 0.32 * pulse;
+        ctx.beginPath();
+        ctx.moveTo(cx - 12, cy - 10);
+        ctx.quadraticCurveTo(cx - 24, cy - 22, cx - 30, cy - 34);
+        ctx.moveTo(cx + 12, cy - 10);
+        ctx.quadraticCurveTo(cx + 24, cy - 22, cx + 30, cy - 34);
+        ctx.moveTo(cx - 12, cy + 10);
+        ctx.quadraticCurveTo(cx - 24, cy + 20, cx - 32, cy + 32);
+        ctx.moveTo(cx + 12, cy + 10);
+        ctx.quadraticCurveTo(cx + 24, cy + 20, cx + 32, cy + 32);
+        ctx.stroke();
+        ctx.restore();
+
+        // Apex Riveted Keystone Crest
+        ctx.fillStyle = '#161925';
+        ctx.strokeStyle = isCleared ? '#FBBF24' : pal.glow;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 16, rect.y + 1);
+        ctx.lineTo(cx + 16, rect.y + 1);
+        ctx.lineTo(cx + 12, rect.y + 20);
+        ctx.lineTo(cx - 12, rect.y + 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = pal.glow;
+        ctx.beginPath();
+        ctx.arc(cx, rect.y + 10.5, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Central Bolted Sanctum Medallion Ring
+        ctx.fillStyle = pal.deep;
+        ctx.strokeStyle = isCleared ? '#FBBF24' : pal.glow;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Dashed Inner Ritual Track
+        ctx.save();
+        ctx.strokeStyle = pal.glow;
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([3, 2.5]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Canonical Engine Glyph Inside Medallion
         if (door.id === 'heart') {
+          ctx.fillStyle = pal.core;
+          ctx.strokeStyle = pal.glow;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(cx, cy + 16);
-          ctx.bezierCurveTo(cx - 22, cy + 4, cx - 20, cy - 16, cx, cy - 4);
-          ctx.bezierCurveTo(cx + 20, cy - 16, cx + 22, cy + 4, cx, cy + 16);
+          ctx.moveTo(cx, cy + 12);
+          ctx.bezierCurveTo(cx - 15, cy + 3, cx - 14, cy - 11, cx, cy - 3);
+          ctx.bezierCurveTo(cx + 14, cy - 11, cx + 15, cy + 3, cx, cy + 12);
           ctx.fill();
+          ctx.stroke();
+          // Incandescent EKG pulse line
+          ctx.strokeStyle = pal.spark;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 10, cy + 1);
+          ctx.lineTo(cx - 5, cy + 1);
+          ctx.lineTo(cx - 2.5, cy - 4);
+          ctx.lineTo(cx + 0.5, cy + 5);
+          ctx.lineTo(cx + 3.5, cy - 1.5);
+          ctx.lineTo(cx + 6, cy + 1);
+          ctx.lineTo(cx + 10, cy + 1);
           ctx.stroke();
         } else if (door.id === 'hand') {
-          ctx.fillRect(cx - 14, cy - 6, 28, 16);
-          ctx.strokeRect(cx - 14, cy - 6, 28, 16);
-          ctx.fillStyle = '#fef08a';
+          // Raised gauntlet outline + glowing anvil base
+          ctx.fillStyle = pal.core;
+          ctx.strokeStyle = pal.glow;
+          ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(cx, cy + 2, 5, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+          ctx.roundRect(cx - 8, cy - 10, 16, 14, 3);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#fef08a';
+          ctx.fillStyle = pal.spark;
           ctx.beginPath();
-          ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+          ctx.moveTo(cx - 9, cy + 4);
+          ctx.lineTo(cx + 9, cy + 4);
+          ctx.lineTo(cx + 6, cy + 8);
+          ctx.lineTo(cx + 10, cy + 11);
+          ctx.lineTo(cx - 10, cy + 11);
+          ctx.lineTo(cx - 6, cy + 8);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Crowned dual brain hemispheres + central compass eye
+          ctx.fillStyle = pal.spark;
+          ctx.beginPath();
+          ctx.arc(cx, cy - 13, 1.8, 0, Math.PI * 2);
+          ctx.arc(cx - 6.5, cy - 11, 1.3, 0, Math.PI * 2);
+          ctx.arc(cx + 6.5, cy - 11, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = pal.core;
+          ctx.strokeStyle = pal.glow;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.ellipse(cx - 5, cy + 1, 6, 9, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + 5, cy + 1, 6, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Central All-Seeing Eye
+          ctx.fillStyle = pal.deep;
+          ctx.strokeStyle = pal.spark;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(cx - 7, cy + 1);
+          ctx.quadraticCurveTo(cx, cy - 4.5, cx + 7, cy + 1);
+          ctx.quadraticCurveTo(cx, cy + 6.5, cx - 7, cy + 1);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#67E8F9';
+          ctx.beginPath();
+          ctx.arc(cx, cy + 1, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Door title & sub-label
+        // Door title & sub-label plaque
+        ctx.fillStyle = 'rgba(11, 13, 19, 0.88)';
+        ctx.fillRect(rect.x + 14, rect.y + 88, rect.w - 28, 36);
         ctx.fillStyle = '#f8fafc';
-        ctx.font = '900 11px system-ui, sans-serif';
+        ctx.font = '900 10.5px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(door.doorName, cx, rect.y + 102);
+        ctx.fillText(door.doorName, cx, rect.y + 101);
 
-        ctx.fillStyle = isCleared ? '#fde047' : '#bae6fd';
-        ctx.font = '800 9.5px system-ui, sans-serif';
-        ctx.fillText(
-          isCleared
-            ? door.id === 'heart'
-              ? '❤️ CLEARED'
-              : door.id === 'hand'
-                ? '🛠️ CLEARED'
-                : '🧠 CLEARED'
-            : 'CHAMBER I OPEN',
-          cx,
-          rect.y + 118
-        );
+        ctx.fillStyle = isCleared ? '#FBBF24' : pal.spark;
+        ctx.font = '800 9px system-ui, sans-serif';
+        ctx.fillText(isCleared ? 'SANCTUM CLEARED ✓' : 'CHAMBER I OPEN', cx, rect.y + 115);
 
         if (isActive) {
-          ctx.fillStyle = '#fde047';
-          ctx.font = '900 9.5px system-ui, sans-serif';
+          ctx.fillStyle = '#FBBF24';
+          ctx.font = '900 9px system-ui, sans-serif';
           ctx.fillText('[ CLICK OR SPACE ]', cx, rect.y + 131);
         }
         ctx.restore();
@@ -1518,12 +1632,12 @@ export default function AfterHoursGymModal({
 
       ctx.restore();
 
-      // Three Engine Indicator Emblems mounted above the north gym divider (🔴 1/3, 🟡 2/3, 🔵 3/3)
+      // Three Engine Indicator Emblems mounted above the north gym divider
       const count = countDunkedSpheres(s.dunked);
       const lampSpecs: Array<{ id: EngineSphereId; x: number; color: string; label: string }> = [
-        { id: 'heart', x: gx + gw / 2 - 96, color: '#ef4444', label: 'HEART' },
-        { id: 'hand', x: gx + gw / 2, color: '#fbbf24', label: 'HAND' },
-        { id: 'brain', x: gx + gw / 2 + 96, color: '#38bdf8', label: 'BRAIN' },
+        { id: 'heart', x: gx + gw / 2 - 96, color: '#E11D48', label: 'HEART' },
+        { id: 'hand', x: gx + gw / 2, color: '#D97706', label: 'HAND' },
+        { id: 'brain', x: gx + gw / 2 + 96, color: '#0284C7', label: 'BRAIN' },
       ];
       ctx.save();
       ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
@@ -1903,29 +2017,41 @@ export default function AfterHoursGymModal({
               ROOM C105 AFTER-HOURS GYMNASIUM
             </h2>
             <div className="gym-sphere-counters" aria-label="Engine Spheres Dunked">
-              <span className={`gym-sphere-chip ${questProgress.dunked.heart ? 'chip-heart-lit' : ''}`}>
-                🔴 {questProgress.dunked.heart ? '1/3 Crimson' : 'Crimson'}
+              <span className={`gym-sphere-chip chip-heart ${questProgress.dunked.heart ? 'chip-heart-lit' : ''}`}>
+                <SanctumEngineIcon engine="heart" className="sanctum-hud-svg" />
+                <span>{questProgress.dunked.heart ? '1/3 Crimson' : 'Crimson'}</span>
               </span>
-              <span className={`gym-sphere-chip ${questProgress.dunked.hand ? 'chip-hand-lit' : ''}`}>
-                🟡 {questProgress.dunked.hand ? '2/3 Amber' : 'Amber'}
+              <span className={`gym-sphere-chip chip-hand ${questProgress.dunked.hand ? 'chip-hand-lit' : ''}`}>
+                <SanctumEngineIcon engine="hand" className="sanctum-hud-svg" />
+                <span>{questProgress.dunked.hand ? '2/3 Amber' : 'Amber'}</span>
               </span>
-              <span className={`gym-sphere-chip ${questProgress.dunked.brain ? 'chip-brain-lit' : ''}`}>
-                🔵 {questProgress.dunked.brain ? '3/3 Cobalt' : 'Cobalt'}
+              <span className={`gym-sphere-chip chip-brain ${questProgress.dunked.brain ? 'chip-brain-lit' : ''}`}>
+                <SanctumEngineIcon engine="brain" className="sanctum-hud-svg" />
+                <span>{questProgress.dunked.brain ? '3/3 Cobalt' : 'Cobalt'}</span>
               </span>
               <span className="gym-total-chip">{dunkedCount}/3 Locked</span>
               {questProgress.clearedChambers.heart && (
-                <span className="gym-heart-cleared-badge">❤️ Heart Door: CLEARED</span>
+                <span className="gym-heart-cleared-badge">
+                  <SanctumEngineIcon engine="heart" className="sanctum-hud-svg" />
+                  <span>Heart Door: CLEARED</span>
+                </span>
               )}
               {questProgress.clearedChambers.hand && (
-                <span className="gym-hand-cleared-badge">🛠️ Hand Door: CLEARED</span>
+                <span className="gym-hand-cleared-badge">
+                  <SanctumEngineIcon engine="hand" className="sanctum-hud-svg" />
+                  <span>Hand Door: CLEARED</span>
+                </span>
               )}
               {questProgress.clearedChambers.brain && (
-                <span className="gym-brain-cleared-badge">🧠 Brain Door: CLEARED</span>
+                <span className="gym-brain-cleared-badge">
+                  <SanctumEngineIcon engine="brain" className="sanctum-hud-svg" />
+                  <span>Brain Door: CLEARED</span>
+                </span>
               )}
               {questProgress.clearedChambers.heart &&
                 questProgress.clearedChambers.hand &&
                 questProgress.clearedChambers.brain && (
-                  <span className="gym-all-cleared-badge">🏆 ALL 3 DOORS CLEARED</span>
+                  <span className="gym-all-cleared-badge">ALL 3 DOORS CLEARED</span>
                 )}
             </div>
           </div>
@@ -2017,7 +2143,10 @@ export default function AfterHoursGymModal({
           <div className={`airlock-card airlock-${activeAirlockDoor.id}`}>
             <div className="airlock-header">
               <div className="airlock-title-wrap">
-                <AirlockDoorEmblem doorId={activeAirlockDoor.id} />
+                <AirlockDoorEmblem
+                  doorId={activeAirlockDoor.id}
+                  cleared={questProgress.clearedChambers[activeAirlockDoor.id]}
+                />
                 <div>
                   <div className="airlock-eyebrow">
                     {activeAirlockDoor.doorNumber} • {activeAirlockDoor.engineLabel}

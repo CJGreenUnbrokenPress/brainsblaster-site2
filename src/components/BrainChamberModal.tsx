@@ -19,6 +19,7 @@ import {
   startBrainChamberAudio,
   stopBrainChamberAudio,
 } from '../utils/brainChamberAudio';
+import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface BrainChamberModalProps {
   questProgress: GymQuestProgress;
@@ -810,34 +811,8 @@ function EchoBatDoodleSvg() {
  */
 function DetourBrainDoorEmblem({ variant }: { variant: 'harmonic' | 'discordant' }) {
   if (variant === 'harmonic') {
-    // Warm Harmonic Electric-Cobalt Door (Synapse-Crown & Compass-Eye Medallion)
-    return (
-      <svg viewBox="0 0 64 64" className="detour-door-emblem" aria-hidden="true" focusable="false">
-        <circle cx="32" cy="32" r="28" fill="#09192e" stroke="#38bdf8" strokeWidth="2.8" />
-        {/* Synapse-Crown rays */}
-        <path
-          d="M16 24 L23 14 L32 20 L41 14 L48 24"
-          fill="none"
-          stroke="#fde047"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="23" cy="14" r="2.4" fill="#38bdf8" />
-        <circle cx="32" cy="12" r="2.8" fill="#fef08a" />
-        <circle cx="41" cy="14" r="2.4" fill="#38bdf8" />
-        {/* Compass-Eye Medallion */}
-        <path
-          d="M14 36 Q32 22 50 36 Q32 50 14 36 Z"
-          fill="#0284c7"
-          stroke="#bae6fd"
-          strokeWidth="2.2"
-        />
-        <circle cx="32" cy="36" r="6.5" fill="#0f172a" stroke="#fde047" strokeWidth="2" />
-        <circle cx="32" cy="36" r="2.6" fill="#fef08a" />
-        <line x1="32" y1="45" x2="32" y2="54" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    );
+    // Warm Harmonic Electric-Cobalt Obsidian Sanctum Brain Doorway
+    return <SanctumDoorwaySvg engine="brain" className="detour-door-emblem detour-sanctum-portal" />;
   }
   // Cold Discordant Slate Door (Inverted Fractured Icon)
   return (
@@ -1447,7 +1422,10 @@ export default function BrainChamberModal({
         {/* TOP NAVIGATION & WCAG 2.3.1 ACCESSIBILITY BAR */}
         <header className="chamber-topbar brain-chamber-topbar">
           <div className="chamber-title-block">
-            <span className="brain-chamber-badge">DOOR 3 • ENGINE III • BRAIN</span>
+            <span className="brain-chamber-badge ui-inline-row">
+              <SanctumEngineIcon engine="brain" className="sanctum-badge-svg" />
+              <span>DOOR 3 • ENGINE III • BRAIN</span>
+            </span>
             <h2 id="brain-chamber-heading" className="chamber-heading">
               {view === 'observatory' && 'Brain Chamber I — The Wave-9 Telemetry Observatory'}
               {view === 'detour' && 'Detour Corridor — The Observatory Darkroom Alley'}
@@ -1460,10 +1438,11 @@ export default function BrainChamberModal({
             {mintedShard && view !== 'reliquary' && (
               <button
                 type="button"
-                className="gym-tool-btn brain-reliquary-jump"
+                className="gym-tool-btn brain-reliquary-jump ui-inline-btn"
                 onClick={() => setView('reliquary')}
               >
-                🧠 View Brain Shard I
+                <SanctumEngineIcon engine="brain" className="sanctum-hud-svg" />
+                <span>View Brain Shard I</span>
               </button>
             )}
             <button
@@ -1779,18 +1758,25 @@ export default function BrainChamberModal({
 
                       <button
                         type="button"
-                        className={`parlor-door-btn brain-bulkhead-center ${
+                        className={`parlor-door-btn brain-bulkhead-center sanctum-bulkhead-btn ${
                           isTelemetryAligned ? 'brain-bulkhead-aligned' : ''
                         }`}
                         onClick={() => handleObservatoryBulkheadDoor('center')}
                       >
-                        <span className="parlor-door-tag">SYNAPSE-CROWN BULKHEAD</span>
-                        <span className="parlor-door-name">Harmonic Electric-Cobalt Door</span>
-                        <span className="parlor-door-status">
-                          {isTelemetryAligned
-                            ? 'Telemetry aligned! Step through to mint Brain Shard I.'
-                            : 'Synapse seal awaiting calibrated Punnett & Study Deck telemetry.'}
-                        </span>
+                        <SanctumDoorwaySvg
+                          engine="brain"
+                          cleared={isTelemetryAligned}
+                          className="bulkhead-sanctum-portal"
+                        />
+                        <div className="sanctum-bulkhead-copy">
+                          <span className="parlor-door-tag">SYNAPSE-CROWN BULKHEAD</span>
+                          <span className="parlor-door-name">Harmonic Electric-Cobalt Door</span>
+                          <span className="parlor-door-status">
+                            {isTelemetryAligned
+                              ? 'Telemetry aligned! Step through to mint Brain Shard I.'
+                              : 'Synapse seal awaiting calibrated Punnett & Study Deck telemetry.'}
+                          </span>
+                        </div>
                       </button>
 
                       <button
@@ -1905,12 +1891,23 @@ export default function BrainChamberModal({
           {view === 'reliquary' && (
             <div className="reliquary-view">
               <div className="reliquary-card brain-reliquary-card">
-                <div className="reliquary-badge-row">
-                  <span className="brain-reliquary-cleared-badge">🧠 Brain Door: CLEARED</span>
-                  <span className="reliquary-engine-tag">ENGINE III • BRAIN CHAMBER I</span>
+                <div className="reliquary-hero-row">
+                  <SanctumDoorwaySvg
+                    engine="brain"
+                    cleared={true}
+                    className="reliquary-sanctum-portal"
+                  />
+                  <div className="reliquary-hero-copy">
+                    <div className="reliquary-badge-row">
+                      <span className="brain-reliquary-cleared-badge ui-inline-row">
+                        <SanctumEngineIcon engine="brain" className="sanctum-hud-svg" />
+                        <span>Brain Door: CLEARED</span>
+                      </span>
+                      <span className="reliquary-engine-tag">ENGINE III • BRAIN CHAMBER I</span>
+                    </div>
+                    <h3 className="reliquary-heading">Brain Shard I Minted</h3>
+                  </div>
                 </div>
-
-                <h3 className="reliquary-heading">Brain Shard I Minted</h3>
                 <p className="reliquary-subcopy">
                   You banked the cyan starlight across all three brass prisms, solved the heterozygous{' '}
                   <strong>Pp × Pp (3 : 1)</strong> cross, and locked Room C105’s <strong>12-card</strong> Study Deck
@@ -1933,7 +1930,7 @@ export default function BrainChamberModal({
                 {/* GRAND CELEBRATION WHEN ALL 3 BRAIN BLASTER DOORS (HEART, HAND, BRAIN) ARE CLEARED */}
                 {allThreeDoorsCleared && (
                   <div className="all-doors-celebration-card" role="status">
-                    <div className="all-doors-eyebrow">🏆 ALL 3 BRAIN BLASTER ENGINE DOORS CLEARED</div>
+                    <div className="all-doors-eyebrow">ALL 3 BRAIN BLASTER ENGINE DOORS CLEARED</div>
                     <h4 className="all-doors-heading">
                       Heart, Hand &amp; Brain — Room C105 Complete!
                     </h4>
@@ -1945,17 +1942,20 @@ export default function BrainChamberModal({
                     <div className="all-doors-shards-row">
                       {questProgress.heartShard && (
                         <span className="all-doors-shard-pill shard-pill-heart">
-                          ❤️ {questProgress.heartShard}
+                          <SanctumEngineIcon engine="heart" className="sanctum-hud-svg" />
+                          <span>{questProgress.heartShard}</span>
                         </span>
                       )}
                       {questProgress.handShard && (
                         <span className="all-doors-shard-pill shard-pill-hand">
-                          🛠️ {questProgress.handShard}
+                          <SanctumEngineIcon engine="hand" className="sanctum-hud-svg" />
+                          <span>{questProgress.handShard}</span>
                         </span>
                       )}
                       {mintedShard && (
                         <span className="all-doors-shard-pill shard-pill-brain">
-                          🧠 {mintedShard}
+                          <SanctumEngineIcon engine="brain" className="sanctum-hud-svg" />
+                          <span>{mintedShard}</span>
                         </span>
                       )}
                     </div>
