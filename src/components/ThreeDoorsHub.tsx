@@ -12,7 +12,7 @@ import {
   verifyDoorKey,
 } from '../data/doors';
 
-import { SanctumDoorwaySvg } from './SanctumEmblems';
+import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface ThreeDoorsHubProps {
   activeDoorId: DoorId | null;
@@ -105,27 +105,27 @@ export default function ThreeDoorsHub({ activeDoorId, onActiveDoorChange }: Thre
         <div className="doors-grid">
           {DOORS.map((door) => {
             const isUnlocked = unlockedDoors[door.id];
+            const engineClass =
+              door.id === 'heart'
+                ? 'engine-heart'
+                : door.id === 'hand'
+                  ? 'engine-hands'
+                  : 'engine-brain';
             return (
               <button
                 key={door.id}
                 type="button"
                 id={`door-btn-${door.id}`}
-                className={`door-card door-card-${door.id} ${isUnlocked ? 'door-card-unlocked' : ''}`}
+                className={`sanctum-engine-door ${engineClass} door-card door-card-${door.id} ${isUnlocked ? 'door-card-unlocked' : ''}`}
                 onClick={() => onActiveDoorChange(door.id)}
                 aria-label={`${door.cardTitle}, ${door.subLabel}${isUnlocked ? ', Unlocked' : ''}`}
               >
                 {isUnlocked && <span className="door-unlocked-badge">UNLOCKED</span>}
-                <div className="door-card-top">
-                  <SanctumDoorwaySvg
-                    engine={door.id}
-                    cleared={isUnlocked}
-                    className="door-emblem-svg door-sanctum-portal"
-                  />
-                  <div className="door-card-copy">
-                    <span className="door-card-title">{door.cardTitle}</span>
-                    <span className="door-card-domain">{door.domainLabel}</span>
-                    <span className="door-card-sub">{door.subLabel}</span>
-                  </div>
+                <SanctumEngineIcon engine={door.id} />
+                <div className="door-card-copy sanctum-door-copy">
+                  <span className="door-card-title">{door.cardTitle}</span>
+                  <span className="door-card-domain">{door.domainLabel}</span>
+                  <span className="door-card-sub">{door.subLabel}</span>
                 </div>
               </button>
             );

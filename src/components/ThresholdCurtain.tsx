@@ -7,7 +7,7 @@ import {
   BlasterIcon,
   DeckCardsIcon,
 } from './GameIcons';
-import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
+import { SanctumEngineIcon } from './SanctumEmblems';
 
 interface ThresholdCurtainProps {
   seriesTitle: string;
@@ -173,14 +173,12 @@ export default function ThresholdCurtain({
           <div className="curtain-portals-row" role="group" aria-label="Three-Engine Sanctum Doorways">
             <button
               type="button"
-              className="curtain-portal-btn curtain-portal-heart"
+              className={`sanctum-engine-door engine-heart curtain-portal-btn curtain-portal-heart ${
+                questProgress.clearedChambers.heart ? 'curtain-portal-cleared' : ''
+              }`}
               onClick={() => onOpenSanctumDoor('heart')}
             >
-              <SanctumDoorwaySvg
-                engine="heart"
-                cleared={questProgress.clearedChambers.heart}
-                className="curtain-portal-svg"
-              />
+              <SanctumEngineIcon engine="heart" />
               <span className="curtain-portal-meta">
                 <span className="curtain-portal-kicker">ENGINE I</span>
                 <span className="curtain-portal-name">HEART</span>
@@ -188,14 +186,12 @@ export default function ThresholdCurtain({
             </button>
             <button
               type="button"
-              className="curtain-portal-btn curtain-portal-hand"
+              className={`sanctum-engine-door engine-hands curtain-portal-btn curtain-portal-hand ${
+                questProgress.clearedChambers.hand ? 'curtain-portal-cleared' : ''
+              }`}
               onClick={() => onOpenSanctumDoor('hand')}
             >
-              <SanctumDoorwaySvg
-                engine="hand"
-                cleared={questProgress.clearedChambers.hand}
-                className="curtain-portal-svg"
-              />
+              <SanctumEngineIcon engine="hand" />
               <span className="curtain-portal-meta">
                 <span className="curtain-portal-kicker">ENGINE II</span>
                 <span className="curtain-portal-name">HANDS</span>
@@ -203,14 +199,12 @@ export default function ThresholdCurtain({
             </button>
             <button
               type="button"
-              className="curtain-portal-btn curtain-portal-brain"
+              className={`sanctum-engine-door engine-brain curtain-portal-btn curtain-portal-brain ${
+                questProgress.clearedChambers.brain ? 'curtain-portal-cleared' : ''
+              }`}
               onClick={() => onOpenSanctumDoor('brain')}
             >
-              <SanctumDoorwaySvg
-                engine="brain"
-                cleared={questProgress.clearedChambers.brain}
-                className="curtain-portal-svg"
-              />
+              <SanctumEngineIcon engine="brain" />
               <span className="curtain-portal-meta">
                 <span className="curtain-portal-kicker">ENGINE III</span>
                 <span className="curtain-portal-name">BRAIN</span>

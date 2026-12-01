@@ -19,7 +19,7 @@ import {
   startBrainChamberAudio,
   stopBrainChamberAudio,
 } from '../utils/brainChamberAudio';
-import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
+import { SanctumDecoyIcon, SanctumDecoyVariant, SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface BrainChamberModalProps {
   questProgress: GymQuestProgress;
@@ -809,32 +809,19 @@ function EchoBatDoodleSvg() {
 /**
  * Color + Iconology Door Medallions for Part B ("The Observatory Darkroom Alley")
  */
-function DetourBrainDoorEmblem({ variant }: { variant: 'harmonic' | 'discordant' }) {
+function DetourBrainDoorEmblem({
+  variant,
+  decoyVariant = 'rift',
+}: {
+  variant: 'harmonic' | 'discordant';
+  decoyVariant?: SanctumDecoyVariant;
+}) {
   if (variant === 'harmonic') {
-    // Warm Harmonic Electric-Cobalt Obsidian Sanctum Brain Doorway
-    return <SanctumDoorwaySvg engine="brain" className="detour-door-emblem detour-sanctum-portal" />;
+    // Canonical Engine III: Brain SVG
+    return <SanctumEngineIcon engine="brain" />;
   }
-  // Cold Discordant Slate Door (Inverted Fractured Icon)
-  return (
-    <svg viewBox="0 0 64 64" className="detour-door-emblem" aria-hidden="true" focusable="false">
-      <circle cx="32" cy="32" r="28" fill="#131624" stroke="#64748b" strokeWidth="2.4" strokeDasharray="5 4" />
-      {/* Inverted fractured crown/compass prism */}
-      <polygon
-        points="18,22 46,22 32,48"
-        fill="none"
-        stroke="#94a3b8"
-        strokeWidth="2.4"
-      />
-      <path
-        d="M32 16 L28 30 L37 33 L30 50"
-        fill="none"
-        stroke="#f43f5e"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  // Canonical Decoy Route SVG (Route A: Drift Passage / Route B: Service Shaft)
+  return <SanctumDecoyIcon variant={decoyVariant} />;
 }
 
 /**
@@ -1746,29 +1733,28 @@ export default function BrainChamberModal({
                     <div className="parlor-doors-grid">
                       <button
                         type="button"
-                        className="parlor-door-btn"
+                        className="sanctum-decoy-door sanctum-decoy-rift parlor-door-btn parlor-door-flank"
                         onClick={() => handleObservatoryBulkheadDoor('left')}
                       >
-                        <span className="parlor-door-tag">PORT BULKHEAD</span>
-                        <span className="parlor-door-name">Cryo-Plate Annex</span>
-                        <span className="parlor-door-status">
-                          Frosted darkroom vent humming along the west corridor.
-                        </span>
+                        <SanctumDecoyIcon variant="rift" />
+                        <div className="sanctum-door-copy">
+                          <span className="parlor-door-tag">PORT BULKHEAD</span>
+                          <span className="parlor-door-name">Cryo-Plate Annex</span>
+                          <span className="parlor-door-status">
+                            Frosted darkroom vent humming along the west corridor.
+                          </span>
+                        </div>
                       </button>
 
                       <button
                         type="button"
-                        className={`parlor-door-btn brain-bulkhead-center sanctum-bulkhead-btn ${
+                        className={`sanctum-engine-door engine-brain parlor-door-btn brain-bulkhead-center sanctum-bulkhead-btn ${
                           isTelemetryAligned ? 'brain-bulkhead-aligned' : ''
                         }`}
                         onClick={() => handleObservatoryBulkheadDoor('center')}
                       >
-                        <SanctumDoorwaySvg
-                          engine="brain"
-                          cleared={isTelemetryAligned}
-                          className="bulkhead-sanctum-portal"
-                        />
-                        <div className="sanctum-bulkhead-copy">
+                        <SanctumEngineIcon engine="brain" />
+                        <div className="sanctum-bulkhead-copy sanctum-door-copy">
                           <span className="parlor-door-tag">SYNAPSE-CROWN BULKHEAD</span>
                           <span className="parlor-door-name">Harmonic Electric-Cobalt Door</span>
                           <span className="parlor-door-status">
@@ -1781,14 +1767,17 @@ export default function BrainChamberModal({
 
                       <button
                         type="button"
-                        className="parlor-door-btn"
+                        className="sanctum-decoy-door sanctum-decoy-shaft parlor-door-btn parlor-door-flank"
                         onClick={() => handleObservatoryBulkheadDoor('right')}
                       >
-                        <span className="parlor-door-tag">STARBOARD BULKHEAD</span>
-                        <span className="parlor-door-name">Wave-9 Exhaust Duct</span>
-                        <span className="parlor-door-status">
-                          Cold draft whistling down toward the rooftop darkroom.
-                        </span>
+                        <SanctumDecoyIcon variant="shaft" />
+                        <div className="sanctum-door-copy">
+                          <span className="parlor-door-tag">STARBOARD BULKHEAD</span>
+                          <span className="parlor-door-name">Wave-9 Exhaust Duct</span>
+                          <span className="parlor-door-status">
+                            Cold draft whistling down toward the rooftop darkroom.
+                          </span>
+                        </div>
                       </button>
                     </div>
                   </>
@@ -1843,16 +1832,17 @@ export default function BrainChamberModal({
 
               {/* EXACTLY TWO ONWARD DOORS (COLOR + ICONOLOGY GRAMMAR) */}
               <div className="detour-two-doors">
-                {detourDoorsOrder.map((doorKind) =>
-                  doorKind === 'harmonic' ? (
+                {detourDoorsOrder.map((doorKind) => {
+                  const decoyRoute: SanctumDecoyVariant = view === 'closet' ? 'shaft' : 'rift';
+                  return doorKind === 'harmonic' ? (
                     <button
                       key="harmonic"
                       type="button"
-                      className="detour-door-card detour-door-cobalt"
+                      className="sanctum-engine-door engine-brain detour-door-card detour-door-cobalt"
                       onClick={() => handleDetourDoorChoice('harmonic')}
                     >
                       <DetourBrainDoorEmblem variant="harmonic" />
-                      <div className="detour-door-copy">
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">WARM HARMONIC ELECTRIC-COBALT DOOR</span>
                         <span className="detour-door-title">Synapse-Crown &amp; Compass-Eye Medallion</span>
                         <span className="detour-door-desc">
@@ -1865,11 +1855,13 @@ export default function BrainChamberModal({
                     <button
                       key="discordant"
                       type="button"
-                      className="detour-door-card detour-door-static"
+                      className={`sanctum-decoy-door ${
+                        decoyRoute === 'shaft' ? 'sanctum-decoy-shaft' : 'sanctum-decoy-rift'
+                      } detour-door-card detour-door-static`}
                       onClick={() => handleDetourDoorChoice('discordant')}
                     >
-                      <DetourBrainDoorEmblem variant="discordant" />
-                      <div className="detour-door-copy">
+                      <DetourBrainDoorEmblem variant="discordant" decoyVariant={decoyRoute} />
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">COLD DISCORDANT SLATE DOOR</span>
                         <span className="detour-door-title">Inverted Fractured Icon</span>
                         <span className="detour-door-desc">
@@ -1879,8 +1871,8 @@ export default function BrainChamberModal({
                         </span>
                       </div>
                     </button>
-                  )
-                )}
+                  );
+                })}
               </div>
             </>
           )}

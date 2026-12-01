@@ -103,7 +103,6 @@ export function SanctumEngineIcon({ engine, className = '' }: SanctumEngineIconP
         strokeDasharray="3 4"
         opacity="0.6"
       />
-      <circle cx="32" cy="23.5" r="23.5" stroke="currentColor" strokeWidth="0" opacity="0" />
       <circle cx="32" cy="32" r="23.5" stroke="currentColor" strokeWidth="1.2" opacity="0.35" />
       <circle cx="32" cy="10.5" r="2.2" fill="#CFFAFE" />
       <circle cx="21" cy="14" r="1.8" fill="currentColor" />
@@ -126,6 +125,104 @@ export function SanctumEngineIcon({ engine, className = '' }: SanctumEngineIconP
       />
       <path d="M23.5 32Q32 25.5 40.5 32Q32 38.5 23.5 32Z" fill="#082F49" stroke="#CFFAFE" strokeWidth="1.8" />
       <polygon points="32,28.8 34.6,32 32,35.2 29.4,32" fill="#67E8F9" />
+    </svg>
+  );
+}
+
+export type SanctumDecoyVariant = 'rift' | 'shaft';
+
+interface SanctumDecoyIconProps {
+  variant: SanctumDecoyVariant;
+  className?: string;
+}
+
+/**
+ * Canonical Unbroken Press Networked Decoy / Detour inline SVG icons.
+ * - 'rift'  (Route A — Drift Passage): Diamond Labyrinth SVG
+ * - 'shaft' (Route B — Service Shaft): Octagon Service-Grate SVG
+ */
+export function SanctumDecoyIcon({ variant, className = '' }: SanctumDecoyIconProps) {
+  if (variant === 'rift') {
+    return (
+      <svg
+        className={`sanctum-decoy-icon ${className}`.trim()}
+        viewBox="0 0 64 64"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <polygon
+          points="32,5 59,32 32,59 5,32"
+          fill="currentColor"
+          fillOpacity="0.1"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <polygon
+          points="32,11 53,32 32,53 11,32"
+          stroke="currentColor"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+          opacity="0.55"
+        />
+        <path
+          d="M32 46V33M32 33L22 24M32 33L42 24"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="22,29 22,24 27,24"
+          stroke="#DDD6FE"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="37,24 42,24 42,29"
+          stroke="#DDD6FE"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="32" cy="16" r="1.6" fill="currentColor" />
+        <circle cx="32" cy="48" r="1.6" fill="currentColor" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      className={`sanctum-decoy-icon ${className}`.trim()}
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <polygon
+        points="21,7 43,7 57,21 57,43 43,57 21,57 7,43 7,21"
+        fill="currentColor"
+        fillOpacity="0.1"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="23,12 41,12 52,23 52,41 41,52 23,52 12,41 12,23"
+        stroke="currentColor"
+        strokeWidth="1"
+        opacity="0.45"
+      />
+      <path
+        d="M24 18V46M32 16V48M40 18V46M19 26H45M19 38H45"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+      <rect x="28.5" y="28.5" width="7" height="7" rx="1" fill="#0B0D13" stroke="#ECFCCB" strokeWidth="1.8" />
     </svg>
   );
 }

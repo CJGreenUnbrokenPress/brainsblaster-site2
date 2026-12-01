@@ -20,7 +20,7 @@ import {
   startHandChamberAudio,
   stopHandChamberAudio,
 } from '../utils/handChamberAudio';
-import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
+import { SanctumDecoyIcon, SanctumDecoyVariant, SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface HandChamberModalProps {
   questProgress: GymQuestProgress;
@@ -690,30 +690,17 @@ function BrassPressureDial({
 }
 
 /**
- * Upright Obsidian Sanctum Hands Doorway (Warm Harmonic Return Door)
+ * Canonical Engine II: Hands SVG (Warm Harmonic Return Door)
  */
 function HarmonicAnvilHandEmblem() {
-  return <SanctumDoorwaySvg engine="hand" className="detour-door-emblem detour-sanctum-portal" />;
+  return <SanctumEngineIcon engine="hand" />;
 }
 
 /**
- * Cold Discordant Slate Inverted/Fractured Icon (Detour Loop Door)
+ * Canonical Decoy Route SVG (Detour Loop Door)
  */
-function DiscordantFracturedGearEmblem() {
-  return (
-    <svg viewBox="0 0 64 64" className="detour-door-emblem" aria-hidden="true" focusable="false">
-      <circle cx="32" cy="32" r="28" fill="#131520" stroke="#7c7399" strokeWidth="2.4" strokeDasharray="6 3" />
-      {/* Inverted broken anvil & cracked gear */}
-      <path d="M20 15 H44 L48 21 H16 Z" fill="#334155" stroke="#94a3b8" strokeWidth="1.6" />
-      <path
-        d="M22 25 H42 V41 L35 37 L29 45 L22 39 Z"
-        fill="#27263b"
-        stroke="#94a3b8"
-        strokeWidth="1.8"
-      />
-      <path d="M21 20 L34 32 L28 38 L42 49" fill="none" stroke="#a78bfa" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
-  );
+function DiscordantFracturedGearEmblem({ variant }: { variant: SanctumDecoyVariant }) {
+  return <SanctumDecoyIcon variant={variant} />;
 }
 
 /**
@@ -1537,30 +1524,29 @@ export default function HandChamberModal({
                       <div className="parlor-doors-grid">
                         <button
                           type="button"
-                          className="parlor-door-btn parlor-door-flank"
+                          className="sanctum-decoy-door sanctum-decoy-rift parlor-door-btn parlor-door-flank"
                           onClick={() => handleEnterHatch('port')}
                         >
-                          <span className="parlor-door-tag">PORT HATCH</span>
-                          <span className="parlor-door-name">Left Steam Bleed Hatch</span>
-                          <span className="parlor-door-status">
-                            Secondary maintenance chute • Unbalanced line
-                          </span>
+                          <SanctumDecoyIcon variant="rift" />
+                          <div className="sanctum-door-copy">
+                            <span className="parlor-door-tag">PORT HATCH</span>
+                            <span className="parlor-door-name">Left Steam Bleed Hatch</span>
+                            <span className="parlor-door-status">
+                              Secondary maintenance chute • Unbalanced line
+                            </span>
+                          </div>
                         </button>
 
                         <button
                           type="button"
-                          className={`parlor-door-btn hand-hatch-center sanctum-bulkhead-btn ${
+                          className={`sanctum-engine-door engine-hands parlor-door-btn hand-hatch-center sanctum-bulkhead-btn ${
                             isManifoldAligned ? 'hand-hatch-aligned' : ''
                           }`}
                           onClick={() => handleEnterHatch('center')}
                           disabled={mintingShard}
                         >
-                          <SanctumDoorwaySvg
-                            engine="hand"
-                            cleared={isManifoldAligned}
-                            className="bulkhead-sanctum-portal"
-                          />
-                          <div className="sanctum-bulkhead-copy">
+                          <SanctumEngineIcon engine="hand" />
+                          <div className="sanctum-bulkhead-copy sanctum-door-copy">
                             <span className="parlor-door-tag">
                               {isManifoldAligned
                                 ? 'ALL 3 GREEN LATCHES LOCKED'
@@ -1579,14 +1565,17 @@ export default function HandChamberModal({
 
                         <button
                           type="button"
-                          className="parlor-door-btn parlor-door-flank"
+                          className="sanctum-decoy-door sanctum-decoy-shaft parlor-door-btn parlor-door-flank"
                           onClick={() => handleEnterHatch('starboard')}
                         >
-                          <span className="parlor-door-tag">STARBOARD HATCH</span>
-                          <span className="parlor-door-name">Right Slag Exhaust Hatch</span>
-                          <span className="parlor-door-status">
-                            Auxiliary overflow bulkhead • Service alley draft
-                          </span>
+                          <SanctumDecoyIcon variant="shaft" />
+                          <div className="sanctum-door-copy">
+                            <span className="parlor-door-tag">STARBOARD HATCH</span>
+                            <span className="parlor-door-name">Right Slag Exhaust Hatch</span>
+                            <span className="parlor-door-status">
+                              Auxiliary overflow bulkhead • Service alley draft
+                            </span>
+                          </div>
                         </button>
                       </div>
                     </div>
@@ -1655,11 +1644,11 @@ export default function HandChamberModal({
                   <>
                     <button
                       type="button"
-                      className="detour-door-card detour-door-amber"
+                      className="sanctum-engine-door engine-hands detour-door-card detour-door-amber"
                       onClick={() => handleDetourDoorPick('amber_return')}
                     >
                       <HarmonicAnvilHandEmblem />
-                      <div className="detour-door-copy">
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">WARM FORGED-AMBER • UPRIGHT ANVIL</span>
                         <span className="detour-door-title">
                           Warm Harmonic Forged-Amber Door
@@ -1673,11 +1662,11 @@ export default function HandChamberModal({
 
                     <button
                       type="button"
-                      className="detour-door-card detour-door-static"
+                      className="sanctum-decoy-door sanctum-decoy-rift detour-door-card detour-door-static"
                       onClick={() => handleDetourDoorPick('slate_drift')}
                     >
-                      <DiscordantFracturedGearEmblem />
-                      <div className="detour-door-copy">
+                      <DiscordantFracturedGearEmblem variant="rift" />
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">COLD SLATE • INVERTED FRACTURE</span>
                         <span className="detour-door-title">Cold Discordant Slate Door</span>
                         <span className="detour-door-desc">
@@ -1691,11 +1680,11 @@ export default function HandChamberModal({
                   <>
                     <button
                       type="button"
-                      className="detour-door-card detour-door-static"
+                      className="sanctum-decoy-door sanctum-decoy-shaft detour-door-card detour-door-static"
                       onClick={() => handleDetourDoorPick('slate_drift')}
                     >
-                      <DiscordantFracturedGearEmblem />
-                      <div className="detour-door-copy">
+                      <DiscordantFracturedGearEmblem variant="shaft" />
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">COLD SLATE • INVERTED FRACTURE</span>
                         <span className="detour-door-title">Cold Discordant Slate Door</span>
                         <span className="detour-door-desc">
@@ -1707,11 +1696,11 @@ export default function HandChamberModal({
 
                     <button
                       type="button"
-                      className="detour-door-card detour-door-amber"
+                      className="sanctum-engine-door engine-hands detour-door-card detour-door-amber"
                       onClick={() => handleDetourDoorPick('amber_return')}
                     >
                       <HarmonicAnvilHandEmblem />
-                      <div className="detour-door-copy">
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">WARM FORGED-AMBER • UPRIGHT ANVIL</span>
                         <span className="detour-door-title">
                           Warm Harmonic Forged-Amber Door

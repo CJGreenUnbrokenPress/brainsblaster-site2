@@ -5564,10 +5564,317 @@ canvas {
   .ui-svg-icon,
   .ui-svg-icon-sm,
   .sanctum-icon,
+  .sanctum-decoy-icon,
+  .sanctum-engine-door,
+  .sanctum-decoy-door,
   .sanctum-doorway-svg {
     transition: none !important;
   }
 }
+
+/* === UNBROKEN SANCTUM STANDARDIZED PORTAL SYSTEM === */
+:root {
+  --sanctum-obsidian-bg: #0B0D13;
+  --sanctum-stone-mid: #161925;
+  --sanctum-stone-bevel: #2A3042;
+
+  /* Main Engine I: HEART (Crimson & Ember) */
+  --engine-heart-core: #E11D48;
+  --engine-heart-glow: #FB7185;
+  --engine-heart-deep: #4C0519;
+
+  /* Main Engine II: HANDS (Forged Brass & Gold) */
+  --engine-hands-core: #D97706;
+  --engine-hands-glow: #FBBF24;
+  --engine-hands-deep: #451A03;
+
+  /* Main Engine III: BRAIN (Cobalt-Teal & Electric Cyan) */
+  --engine-brain-core: #0284C7;
+  --engine-brain-glow: #22D3EE;
+  --engine-brain-deep: #082F49;
+
+  /* Decoy Route A: Dusk-Amethyst Labyrinth Drift */
+  --detour-rift-core: #7C3AED;
+  --detour-rift-glow: #C4B5FD;
+  --detour-rift-deep: #1E1035;
+
+  /* Decoy Route B: Weathered Pewter & Moss Service Shaft */
+  --detour-shaft-core: #65A30D;
+  --detour-shaft-glow: #BEF264;
+  --detour-shaft-pewter: #94A3B8;
+  --detour-shaft-deep: #141E15;
+}
+
+@keyframes sanctumAuraPulse {
+  0%, 100% { box-shadow: inset 0 0 22px var(--portal-deep), 0 8px 24px rgba(0,0,0,0.75), 0 0 12px var(--portal-aura-soft); }
+  50% { box-shadow: inset 0 0 34px var(--portal-deep), 0 10px 28px rgba(0,0,0,0.85), 0 0 22px var(--portal-core); }
+}
+
+/* 3 MAIN ENGINE ARCHED DOORWAYS ( Matches Attached Reference Plates ) */
+.sanctum-engine-door {
+  --portal-core: var(--engine-heart-core);
+  --portal-glow: var(--engine-heart-glow);
+  --portal-deep: var(--engine-heart-deep);
+  --portal-aura-soft: rgba(225, 29, 72, 0.25);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 265px;
+  padding: 2.2rem 1.25rem 1.5rem;
+  background: radial-gradient(circle at 50% 48%, var(--portal-deep) 0%, var(--sanctum-stone-mid) 58%, var(--sanctum-obsidian-bg) 100%);
+  border: 3px solid var(--sanctum-stone-bevel);
+  border-bottom: 6px solid #1E2436;
+  border-radius: 999px 999px 14px 14px;
+  color: var(--portal-glow);
+  cursor: pointer;
+  overflow: hidden;
+  animation: sanctumAuraPulse 3.6s ease-in-out infinite;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+}
+
+.sanctum-engine-door.engine-heart {
+  --portal-core: var(--engine-heart-core);
+  --portal-glow: var(--engine-heart-glow);
+  --portal-deep: var(--engine-heart-deep);
+  --portal-aura-soft: rgba(225, 29, 72, 0.28);
+}
+.sanctum-engine-door.engine-hands {
+  --portal-core: var(--engine-hands-core);
+  --portal-glow: var(--engine-hands-glow);
+  --portal-deep: var(--engine-hands-deep);
+  --portal-aura-soft: rgba(217, 119, 6, 0.28);
+}
+.sanctum-engine-door.engine-brain {
+  --portal-core: var(--engine-brain-core);
+  --portal-glow: var(--engine-brain-glow);
+  --portal-deep: var(--engine-brain-deep);
+  --portal-aura-soft: rgba(2, 132, 199, 0.28);
+}
+
+/* Center Double-Door Seam + Top Apex Keystone */
+.sanctum-engine-door::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, var(--portal-core), rgba(0,0,0,0.95));
+  opacity: 0.55;
+  transition: opacity 180ms ease, box-shadow 180ms ease, width 180ms ease;
+  pointer-events: none;
+}
+.sanctum-engine-door::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 18px;
+  height: 14px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+  background: var(--portal-glow);
+  box-shadow: 0 0 10px var(--portal-core);
+  pointer-events: none;
+}
+
+.sanctum-engine-door:hover,
+.sanctum-engine-door:focus-visible {
+  transform: translateY(-5px);
+  border-color: var(--portal-glow);
+}
+.sanctum-engine-door:hover::before,
+.sanctum-engine-door:focus-visible::before {
+  opacity: 1;
+  width: 3px;
+  background: var(--portal-glow);
+  box-shadow: 0 0 14px var(--portal-glow);
+}
+
+.sanctum-icon {
+  width: 72px;
+  height: 72px;
+  z-index: 2;
+  filter: drop-shadow(0 0 10px var(--portal-core));
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+}
+.sanctum-engine-door:hover .sanctum-icon {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 16px var(--portal-glow));
+}
+
+/* NETWORKED DECOY / DETOUR DOORS (Shorter, Chamfered Flat Stone Lintel, No Arch) */
+.sanctum-decoy-door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 205px;
+  padding: 1.25rem 1rem;
+  background: linear-gradient(180deg, #121520 0%, var(--sanctum-obsidian-bg) 100%);
+  border: 2px solid var(--sanctum-stone-bevel);
+  clip-path: polygon(14px 0%, calc(100% - 14px) 0%, 100% 14px, 100% 100%, 0% 100%, 0% 14px);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.05), inset 0 -10px 20px rgba(0,0,0,0.85), 0 6px 16px rgba(0,0,0,0.6);
+  color: #94A3B8;
+  cursor: pointer;
+  opacity: 0.88;
+  transition: transform 140ms ease, opacity 140ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.sanctum-decoy-door::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 10px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.9);
+  transition: background 180ms ease, box-shadow 180ms ease;
+  pointer-events: none;
+}
+.sanctum-decoy-door::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  right: 8%;
+  height: 6px;
+  background: #1E2333;
+  border-top: 1px solid #333B52;
+  pointer-events: none;
+}
+.sanctum-decoy-icon {
+  width: 52px;
+  height: 52px;
+  z-index: 2;
+  transition: transform 160ms ease, filter 180ms ease;
+}
+.sanctum-decoy-door:hover,
+.sanctum-decoy-door:focus-visible {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+.sanctum-decoy-rift { color: #A78BFA; }
+.sanctum-decoy-rift:hover, .sanctum-decoy-rift:focus-visible {
+  border-color: var(--detour-rift-core);
+  box-shadow: inset 0 0 24px var(--detour-rift-deep), 0 8px 20px rgba(124,58,237,0.22);
+}
+.sanctum-decoy-rift:hover::before { background: var(--detour-rift-glow); box-shadow: 0 0 8px var(--detour-rift-core); }
+.sanctum-decoy-rift:hover .sanctum-decoy-icon { transform: scale(1.04) rotate(-3deg); filter: drop-shadow(0 0 8px rgba(167,139,250,0.55)); }
+
+.sanctum-decoy-shaft { color: var(--detour-shaft-pewter); }
+.sanctum-decoy-shaft:hover, .sanctum-decoy-shaft:focus-visible {
+  color: var(--detour-shaft-glow);
+  border-color: var(--detour-shaft-core);
+  box-shadow: inset 0 0 24px var(--detour-shaft-deep), 0 8px 20px rgba(101,163,13,0.2);
+}
+.sanctum-decoy-shaft:hover::before { background: var(--detour-shaft-glow); box-shadow: 0 0 8px var(--detour-shaft-core); }
+.sanctum-decoy-shaft:hover .sanctum-decoy-icon { transform: scale(1.04); filter: drop-shadow(0 0 8px rgba(190,242,100,0.45)); }
+
+/* === SANCTUM PORTAL LAYOUT HARMONIZATION (BRAIN BLASTER ROOM C105) === */
+.sanctum-door-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.parlor-doors-grid,
+.detour-two-doors {
+  align-items: end;
+}
+
+.sanctum-engine-door.parlor-door-btn,
+.sanctum-engine-door.detour-door-card,
+.sanctum-engine-door.door-card {
+  width: 100%;
+  text-align: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sanctum-decoy-door.parlor-door-btn,
+.sanctum-decoy-door.detour-door-card {
+  width: 100%;
+  text-align: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 0;
+}
+
+.sanctum-engine-door .parlor-door-name,
+.sanctum-engine-door .detour-door-title,
+.sanctum-engine-door .door-card-title {
+  color: #f8fafc;
+}
+
+.sanctum-engine-door .parlor-door-status,
+.sanctum-engine-door .detour-door-desc,
+.sanctum-engine-door .door-card-sub {
+  color: #cbd5e1;
+}
+
+.sanctum-decoy-door .parlor-door-name,
+.sanctum-decoy-door .detour-door-title {
+  color: #e2e8f0;
+}
+
+.sanctum-decoy-door .parlor-door-status,
+.sanctum-decoy-door .detour-door-desc {
+  color: #94a3b8;
+}
+
+.sanctum-engine-door.curtain-portal-btn {
+  min-height: 128px;
+  padding: 1.45rem 0.75rem 0.9rem;
+  gap: 8px;
+  border-radius: 999px 999px 12px 12px;
+}
+
+.sanctum-engine-door.curtain-portal-btn .sanctum-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.sanctum-engine-door.curtain-portal-btn .curtain-portal-meta {
+  position: relative;
+  z-index: 2;
+  align-items: center;
+  text-align: center;
+}
+
+.sanctum-engine-door.curtain-portal-btn.curtain-portal-cleared {
+  border-color: var(--engine-hands-glow);
+}
+
+.sanctum-engine-door .door-unlocked-badge {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 4px;
+}
+
+/* Keep small HUD / badge SanctumEngineIcon instances crisp at badge scale */
+.sanctum-hud-svg.sanctum-icon,
+.sanctum-badge-svg.sanctum-icon,
+.sanctum-socket-svg.sanctum-icon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sanctum-engine-door {
+    animation: none !important;
+  }
+}
+
 
 
 

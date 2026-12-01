@@ -20,7 +20,7 @@ import {
   startHeartChamberAudio,
   stopHeartChamberAudio,
 } from '../utils/heartChamberAudio';
-import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
+import { SanctumDecoyIcon, SanctumDecoyVariant, SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface HeartChamberModalProps {
   questProgress: GymQuestProgress;
@@ -675,36 +675,17 @@ function PrecinctDetourCanvas({
 }
 
 /**
- * Upright Obsidian Sanctum Heart Doorway (Harmonic Crimson Return Door Iconology)
+ * Canonical Engine I: Heart SVG (Harmonic Crimson Return Door Iconology)
  */
 function HarmonicHeartEmblem() {
-  return <SanctumDoorwaySvg engine="heart" className="detour-door-emblem detour-sanctum-portal" />;
+  return <SanctumEngineIcon engine="heart" />;
 }
 
 /**
- * Inverted / Fractured Hybrid Static Medallion (Discordant Static Drift Door Iconology)
+ * Canonical Decoy Route SVG (Discordant Static Drift Door Iconology)
  */
-function DiscordantStaticEmblem() {
-  return (
-    <svg viewBox="0 0 64 64" className="detour-door-emblem" aria-hidden="true" focusable="false">
-      <circle cx="32" cy="32" r="28" fill="#141422" stroke="#7c7399" strokeWidth="2.4" strokeDasharray="6 3" />
-      {/* Inverted fractured shell */}
-      <path
-        d="M32 14 C42 22 48 30 48 39 C48 44 43 48 38 47 L33 35 L39 27 L29 33 L26 47 C21 48 16 44 16 39 C16 30 22 22 32 14 Z"
-        fill="#332f48"
-        stroke="#94a3b8"
-        strokeWidth="1.8"
-      />
-      {/* Static fracture lightning line */}
-      <path
-        d="M22 20 L31 30 L27 36 L41 46"
-        fill="none"
-        stroke="#a78bfa"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+function DiscordantStaticEmblem({ variant }: { variant: SanctumDecoyVariant }) {
+  return <SanctumDecoyIcon variant={variant} />;
 }
 
 export default function HeartChamberModal({
@@ -1332,30 +1313,29 @@ export default function HeartChamberModal({
                       <div className="parlor-doors-grid">
                         <button
                           type="button"
-                          className="parlor-door-btn parlor-door-flank"
+                          className="sanctum-decoy-door sanctum-decoy-rift parlor-door-btn parlor-door-flank"
                           onClick={() => handleEnterParlorDoor('left')}
                         >
-                          <span className="parlor-door-tag">BULKHEAD A</span>
-                          <span className="parlor-door-name">Ventilation Bypass Door</span>
-                          <span className="parlor-door-status">
-                            Auxiliary air-duct corridor • Uncalibrated draft
-                          </span>
+                          <SanctumDecoyIcon variant="rift" />
+                          <div className="sanctum-door-copy">
+                            <span className="parlor-door-tag">BULKHEAD A</span>
+                            <span className="parlor-door-name">Ventilation Bypass Door</span>
+                            <span className="parlor-door-status">
+                              Auxiliary air-duct corridor • Uncalibrated draft
+                            </span>
+                          </div>
                         </button>
 
                         <button
                           type="button"
-                          className={`parlor-door-btn parlor-door-center sanctum-bulkhead-btn ${
+                          className={`sanctum-engine-door engine-heart parlor-door-btn parlor-door-center sanctum-bulkhead-btn ${
                             isTrueHarmonicConfig ? 'parlor-door-aligned' : ''
                           }`}
                           onClick={() => handleEnterParlorDoor('center')}
                           disabled={mintingShard}
                         >
-                          <SanctumDoorwaySvg
-                            engine="heart"
-                            cleared={isTrueHarmonicConfig}
-                            className="bulkhead-sanctum-portal"
-                          />
-                          <div className="sanctum-bulkhead-copy">
+                          <SanctumEngineIcon engine="heart" />
+                          <div className="sanctum-bulkhead-copy sanctum-door-copy">
                             <span className="parlor-door-tag">
                               {isTrueHarmonicConfig
                                 ? 'HARMONIC RESONANCE ALIGNED'
@@ -1374,14 +1354,17 @@ export default function HeartChamberModal({
 
                         <button
                           type="button"
-                          className="parlor-door-btn parlor-door-flank"
+                          className="sanctum-decoy-door sanctum-decoy-shaft parlor-door-btn parlor-door-flank"
                           onClick={() => handleEnterParlorDoor('right')}
                         >
-                          <span className="parlor-door-tag">BULKHEAD C</span>
-                          <span className="parlor-door-name">Cargo Jettison Chute</span>
-                          <span className="parlor-door-status">
-                            Clanker cold-math overflow route • Low pressure
-                          </span>
+                          <SanctumDecoyIcon variant="shaft" />
+                          <div className="sanctum-door-copy">
+                            <span className="parlor-door-tag">BULKHEAD C</span>
+                            <span className="parlor-door-name">Cargo Jettison Chute</span>
+                            <span className="parlor-door-status">
+                              Clanker cold-math overflow route • Low pressure
+                            </span>
+                          </div>
                         </button>
                       </div>
                     </div>
@@ -1451,11 +1434,11 @@ export default function HeartChamberModal({
                   <>
                     <button
                       type="button"
-                      className="detour-door-card detour-door-crimson"
+                      className="sanctum-engine-door engine-heart detour-door-card detour-door-crimson"
                       onClick={() => handleDetourDoorPick('crimson_return')}
                     >
                       <HarmonicHeartEmblem />
-                      <div className="detour-door-copy">
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">WARM THRESHOLD • UPRIGHT EMBLEM</span>
                         <span className="detour-door-title">Harmonic Crimson Return Door</span>
                         <span className="detour-door-desc">
@@ -1467,11 +1450,11 @@ export default function HeartChamberModal({
 
                     <button
                       type="button"
-                      className="detour-door-card detour-door-static"
+                      className="sanctum-decoy-door sanctum-decoy-rift detour-door-card detour-door-static"
                       onClick={() => handleDetourDoorPick('static_drift')}
                     >
-                      <DiscordantStaticEmblem />
-                      <div className="detour-door-copy">
+                      <DiscordantStaticEmblem variant="rift" />
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">COLD STATIC • FRACTURED EMBLEM</span>
                         <span className="detour-door-title">Discordant Static Drift Door</span>
                         <span className="detour-door-desc">
@@ -1485,11 +1468,11 @@ export default function HeartChamberModal({
                   <>
                     <button
                       type="button"
-                      className="detour-door-card detour-door-static"
+                      className="sanctum-decoy-door sanctum-decoy-shaft detour-door-card detour-door-static"
                       onClick={() => handleDetourDoorPick('static_drift')}
                     >
-                      <DiscordantStaticEmblem />
-                      <div className="detour-door-copy">
+                      <DiscordantStaticEmblem variant="shaft" />
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">COLD STATIC • FRACTURED EMBLEM</span>
                         <span className="detour-door-title">Discordant Static Drift Door</span>
                         <span className="detour-door-desc">
@@ -1501,11 +1484,11 @@ export default function HeartChamberModal({
 
                     <button
                       type="button"
-                      className="detour-door-card detour-door-crimson"
+                      className="sanctum-engine-door engine-heart detour-door-card detour-door-crimson"
                       onClick={() => handleDetourDoorPick('crimson_return')}
                     >
                       <HarmonicHeartEmblem />
-                      <div className="detour-door-copy">
+                      <div className="detour-door-copy sanctum-door-copy">
                         <span className="detour-door-kicker">WARM THRESHOLD • UPRIGHT EMBLEM</span>
                         <span className="detour-door-title">Harmonic Crimson Return Door</span>
                         <span className="detour-door-desc">
