@@ -1,6 +1,12 @@
 /* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
 import React from 'react';
 import { GymQuestProgress, SANCTUM_URL } from '../data/gymQuest';
+import {
+  BasketballEngineIcon,
+  BlasterIcon,
+  DeckCardsIcon,
+  EngineEmblemIcon,
+} from './GameIcons';
 
 interface ThresholdCurtainProps {
   seriesTitle: string;
@@ -41,17 +47,34 @@ function OrbitalCrestSvg() {
         stroke="url(#crestGoldGrad)"
         strokeWidth="2.4"
       />
-      <circle
-        cx="44"
-        cy="44"
-        r="32"
-        fill="none"
-        stroke="rgba(56, 189, 248, 0.45)"
-        strokeWidth="1.4"
-        strokeDasharray="6 5"
-      />
+      {/* Rotating telemetry track + orbiting photon node */}
+      <g className="crest-orbit-ring">
+        <circle
+          cx="44"
+          cy="44"
+          r="32"
+          fill="none"
+          stroke="rgba(56, 189, 248, 0.52)"
+          strokeWidth="1.4"
+          strokeDasharray="6 5"
+        />
+        <circle cx="44" cy="12" r="2.6" fill="#fde047" />
+        <circle cx="44" cy="76" r="2.1" fill="#38bdf8" />
+      </g>
+      {/* Counter-rotating fine inner arc */}
+      <g className="crest-orbit-ring-reverse">
+        <circle
+          cx="44"
+          cy="44"
+          r="26.5"
+          fill="none"
+          stroke="rgba(251, 191, 36, 0.34)"
+          strokeWidth="1.1"
+          strokeDasharray="10 14"
+        />
+      </g>
       {/* Stylized DNA double helix inside orbital core */}
-      <circle cx="44" cy="44" r="23" fill="url(#crestCoreGrad)" opacity="0.28" />
+      <circle className="crest-core-glow" cx="44" cy="44" r="23" fill="url(#crestCoreGrad)" opacity="0.3" />
       <path
         d="M32 24 C32 34, 56 34, 56 44 C56 54, 32 54, 32 64"
         fill="none"
@@ -125,17 +148,18 @@ export default function ThresholdCurtain({
             className="neon-launch-btn"
             onClick={onPlayNow}
           >
-            <span className="neon-launch-icon" aria-hidden="true">▶</span>
+            <BlasterIcon className="ui-svg-icon neon-launch-icon icon-blaster" />
             <span>PLAY NOW — LAUNCH BRAIN BLASTER</span>
           </button>
 
           <div className="bulkhead-secondary-row">
             <button
               type="button"
-              className="bulkhead-study-link"
+              className="bulkhead-study-link ui-inline-btn"
               onClick={onOpenStudy}
             >
-              Open Study Flashcards ({cardCount})
+              <DeckCardsIcon className="ui-svg-icon-sm icon-cards" />
+              <span>Open Study Flashcards ({cardCount})</span>
             </button>
           </div>
         </section>
@@ -151,8 +175,9 @@ export default function ThresholdCurtain({
                 className="aux-gym-launch-btn"
                 onClick={onEnterGym}
               >
-                <span className="aux-gym-title">
-                  🏀 ENTER THE AFTER-HOURS GYMNASIUM (THE THREE ENGINES QUEST)
+                <span className="aux-gym-title ui-inline-row">
+                  <BasketballEngineIcon className="ui-svg-icon icon-hoop" />
+                  <span>ENTER THE AFTER-HOURS GYMNASIUM (THE THREE ENGINES QUEST)</span>
                 </span>
                 <span className="aux-gym-sub">
                   {questProgress.hallwayUnlocked
@@ -164,15 +189,18 @@ export default function ThresholdCurtain({
               <div className="aux-bulkhead-meta">
                 <div className="engine-socket-row" aria-label="Three Engines Quest Status">
                   <span className={`engine-socket ${heartLit ? 'engine-socket-heart-lit' : ''}`}>
-                    Heart {questProgress.clearedChambers.heart ? '✓' : heartLit ? '●' : '○'}
+                    <EngineEmblemIcon engine="heart" />
+                    <span>Heart {questProgress.clearedChambers.heart ? '✓' : heartLit ? '●' : '○'}</span>
                   </span>
                   <span className="engine-socket-sep" aria-hidden="true">·</span>
                   <span className={`engine-socket ${handLit ? 'engine-socket-hand-lit' : ''}`}>
-                    Hand {questProgress.clearedChambers.hand ? '✓' : handLit ? '●' : '○'}
+                    <EngineEmblemIcon engine="hand" />
+                    <span>Hand {questProgress.clearedChambers.hand ? '✓' : handLit ? '●' : '○'}</span>
                   </span>
                   <span className="engine-socket-sep" aria-hidden="true">·</span>
                   <span className={`engine-socket ${brainLit ? 'engine-socket-brain-lit' : ''}`}>
-                    Brain {questProgress.clearedChambers.brain ? '✓' : brainLit ? '●' : '○'}
+                    <EngineEmblemIcon engine="brain" />
+                    <span>Brain {questProgress.clearedChambers.brain ? '✓' : brainLit ? '●' : '○'}</span>
                   </span>
                 </div>
 

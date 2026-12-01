@@ -10,6 +10,18 @@ import {
 } from './data/gymQuest';
 import ThresholdCurtain from './components/ThresholdCurtain';
 import AfterHoursGymModal from './components/AfterHoursGymModal';
+import {
+  BlasterIcon,
+  CheckNodeIcon,
+  ChronoAwardIcon,
+  CompassClueIcon,
+  DeckCardsIcon,
+  FlameStreakIcon,
+  HeartShieldIcon,
+  KeyBulkheadIcon,
+  ResetOrbitIcon,
+  TrophyIcon,
+} from './components/GameIcons';
 import { auth, signInWithGooglePopup } from './firebase';
 import {
   createLiveSession,
@@ -82,6 +94,7 @@ interface Asteroid {
   grindTimer: number;
   grindDir: number;
   grindCooldown: number;
+  spawnT: number;
 }
 
 interface Laser {
@@ -124,6 +137,61 @@ interface VectorSpark {
   size: number;
 }
 
+interface RockDebris {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  rotSpd: number;
+  size: number;
+  life: number;
+  maxLife: number;
+  sides: number;
+  tone: string;
+  rim: string;
+}
+
+interface GoldOrb {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  life: number;
+  maxLife: number;
+  trail: { x: number; y: number }[];
+}
+
+interface ImpactFlash {
+  x: number;
+  y: number;
+  r: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
+
+interface ChainArc {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  life: number;
+  maxLife: number;
+  seed: number;
+}
+
+interface AmbientMeteor {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  len: number;
+}
+
 interface Floater {
   x: number;
   y: number;
@@ -150,6 +218,12 @@ interface GameSimState {
   shockwaves: Shockwave[];
   particles: Particle[];
   sparks: VectorSpark[];
+  debris: RockDebris[];
+  goldOrbs: GoldOrb[];
+  flashes: ImpactFlash[];
+  chainArcs: ChainArc[];
+  meteors: AmbientMeteor[];
+  meteorCooldown: number;
   floaters: Floater[];
   score: number;
   streak: number;
@@ -550,6 +624,7 @@ function buildAsteroidsForCard(card: FlashcardData, excludeWrongTexts?: Set<stri
       grindTimer: 0,
       grindDir: orbitDir,
       grindCooldown: 0,
+      spawnT: 0,
     };
   });
 }
@@ -648,6 +723,12 @@ export default function App() {
     shockwaves: [],
     particles: [],
     sparks: [],
+    debris: [],
+    goldOrbs: [],
+    flashes: [],
+    chainArcs: [],
+    meteors: [],
+    meteorCooldown: 2.4,
     floaters: [],
     score: 0,
     streak: 0,
@@ -755,6 +836,10 @@ export default function App() {
       s.shockwaves = [];
       s.particles = [];
       s.sparks = [];
+      s.debris = [];
+      s.goldOrbs = [];
+      s.flashes = [];
+      s.chainArcs = [];
       s.floaters = [];
       s.bannerMsg =
         reason === 'hull_breach'
@@ -779,6 +864,7 @@ export default function App() {
 
   const explodeAsteroid = useCallback(
     (ast: Asteroid, burstMode: 'gold' | 'cluster' | 'shockwave' | 'scramble' = 'gold') => {
+      const s = simRef.current;
       const emojis =
         burstMode === 'scramble'
           ? ['🪨', '💨', '✨']
@@ -787,23 +873,68 @@ export default function App() {
             : burstMode === 'cluster'
               ? ['🪙', '💥', '🪙', '✨']
               : ['🪙', '🪙', '😄', '🪙', '✨'];
-      const count = burstMode === 'scramble' ? 8 : 12;
+      const count = burstMode === 'scramble' ? 6 : 9;
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + Math.random() * 0.3;
         const spd = 60 + Math.random() * 130;
-        simRef.current.particles.push({
+        s.particles.push({
           x: ast.x,
           y: ast.y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd,
-          life: 0.85,
-          maxLife: 0.85,
+          life: 0.82,
+          maxLife: 0.82,
           emoji: emojis[i % emojis.length],
-          size: 28,
+          size: 26,
         });
       }
 
-      // Crisp procedural vector plasma sparks & rock debris streaks
+      // Instant starburst impact flash bloom
+      const flashColor =
+        burstMode === 'scramble'
+          ? '#f87171'
+          : burstMode === 'cluster'
+            ? '#fde047'
+            : burstMode === 'shockwave'
+              ? '#38bdf8'
+              : '#67e8f9';
+      s.flashes.push({
+        x: ast.x,
+        y: ast.y,
+        r: burstMode === 'cluster' ? 78 : burstMode === 'scramble' ? 54 : 68,
+        life: 0.2,
+        maxLife: 0.2,
+        color: flashColor,
+      });
+
+      // Tumbling polygonal space-rock debris shards
+      const debrisCount = burstMode === 'scramble' ? 7 : 11;
+      for (let i = 0; i < debrisCount; i++) {
+        const a = (i / debrisCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+        const spd = 75 + Math.random() * 195;
+        const life = 0.5 + Math.random() * 0.42;
+        s.debris.push({
+          x: ast.x + Math.cos(a) * (8 + Math.random() * 18),
+          y: ast.y + Math.sin(a) * (8 + Math.random() * 18),
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          rot: Math.random() * Math.PI * 2,
+          rotSpd: (Math.random() - 0.5) * 11,
+          size: 6 + Math.random() * 9.5,
+          life,
+          maxLife: life,
+          sides: 4 + (i % 3),
+          tone: i % 2 === 0 ? '#334155' : '#1e293b',
+          rim:
+            burstMode === 'cluster'
+              ? '#fde047'
+              : burstMode === 'scramble'
+                ? '#fca5a5'
+                : '#7dd3fc',
+        });
+      }
+
+      // Crisp procedural vector plasma sparks & luminous debris streaks
       const sparkPalette =
         burstMode === 'scramble'
           ? ['#94a3b8', '#cbd5e1', '#f87171']
@@ -812,12 +943,12 @@ export default function App() {
             : burstMode === 'shockwave'
               ? ['#38bdf8', '#94a3b8', '#fde047']
               : ['#38bdf8', '#fde047', '#4ade80', '#e0f2fe'];
-      const sparkCount = burstMode === 'scramble' ? 14 : 24;
+      const sparkCount = burstMode === 'scramble' ? 16 : 30;
       for (let i = 0; i < sparkCount; i++) {
         const a = Math.random() * Math.PI * 2;
-        const spd = 95 + Math.random() * 245;
-        const life = 0.32 + Math.random() * 0.36;
-        simRef.current.sparks.push({
+        const spd = 110 + Math.random() * 275;
+        const life = 0.34 + Math.random() * 0.38;
+        s.sparks.push({
           x: ast.x + (Math.random() - 0.5) * 18,
           y: ast.y + (Math.random() - 0.5) * 18,
           vx: Math.cos(a) * spd,
@@ -825,8 +956,27 @@ export default function App() {
           life,
           maxLife: life,
           color: sparkPalette[i % sparkPalette.length],
-          size: 2.2 + Math.random() * 2.8,
+          size: 2.1 + Math.random() * 2.9,
         });
+      }
+
+      // Homing Gold Energy Orbs that burst out and swoop into the Center Core on rewards
+      if (burstMode === 'gold' || burstMode === 'cluster') {
+        const orbCount = burstMode === 'cluster' ? 6 : 5;
+        for (let i = 0; i < orbCount; i++) {
+          const a = (i / orbCount) * Math.PI * 2 + Math.random() * 0.5;
+          const burstSpd = 120 + Math.random() * 110;
+          s.goldOrbs.push({
+            x: ast.x,
+            y: ast.y,
+            vx: Math.cos(a) * burstSpd,
+            vy: Math.sin(a) * burstSpd,
+            age: 0,
+            life: 0.92 + Math.random() * 0.18,
+            maxLife: 1.1,
+            trail: [],
+          });
+        }
       }
     },
     []
@@ -884,6 +1034,15 @@ export default function App() {
           clusterBonusTotal += stepBonus;
           stepLabels.push(`+${stepBonus}`);
           explodeAsteroid(ast, 'cluster');
+          s.chainArcs.push({
+            x1: hit.x,
+            y1: hit.y,
+            x2: ast.x,
+            y2: ast.y,
+            life: 0.38,
+            maxLife: 0.38,
+            seed: Math.random() * 100,
+          });
           s.shockwaves.push({
             x: ast.x,
             y: ast.y,
@@ -1266,6 +1425,9 @@ export default function App() {
       // Move asteroids under low-level center gravity, wall bounds, and center shield / grinding ring
       for (let i = 0; i < s.asteroids.length; i++) {
         const a = s.asteroids[i];
+        if (a.spawnT < 1) {
+          a.spawnT = Math.min(1, a.spawnT + dt * 4.4);
+        }
         if (a.grindCooldown > 0) {
           a.grindCooldown = Math.max(0, a.grindCooldown - dt);
         }
@@ -1285,8 +1447,26 @@ export default function App() {
           a.y = CY + ny * ringContactDist;
           a.rot += a.grindDir * 4.2 * dt;
 
-          // Emit grinding sparks along the ring contact edge
-          if (Math.random() < dt * 28) {
+          // Emit tangent vector sparks & ember particles along the ring contact edge
+          if (Math.random() < dt * 36) {
+            const sx = CX + nx * (CORE_R + 6);
+            const sy = CY + ny * (CORE_R + 6);
+            const tx = -ny * a.grindDir;
+            const ty = nx * a.grindDir;
+            const sparkSpd = 120 + Math.random() * 140;
+            const life = 0.24 + Math.random() * 0.22;
+            s.sparks.push({
+              x: sx,
+              y: sy,
+              vx: (tx * 0.85 + nx * 0.45 + (Math.random() - 0.5) * 0.4) * sparkSpd,
+              vy: (ty * 0.85 + ny * 0.45 + (Math.random() - 0.5) * 0.4) * sparkSpd,
+              life,
+              maxLife: life,
+              color: Math.random() < 0.55 ? '#fde047' : '#fb923c',
+              size: 2.2 + Math.random() * 1.8,
+            });
+          }
+          if (Math.random() < dt * 22) {
             const sx = CX + nx * (CORE_R + 6);
             const sy = CY + ny * (CORE_R + 6);
             const tx = -ny * a.grindDir;
@@ -1513,6 +1693,79 @@ export default function App() {
         sp.vy *= Math.pow(0.18, dt);
         return sp.life > 0;
       });
+      s.debris = s.debris.filter((db) => {
+        db.life -= dt;
+        db.x += db.vx * dt;
+        db.y += db.vy * dt;
+        db.vx *= Math.pow(0.32, dt);
+        db.vy *= Math.pow(0.32, dt);
+        db.rot += db.rotSpd * dt;
+        return db.life > 0;
+      });
+      s.goldOrbs = s.goldOrbs.filter((orb) => {
+        orb.age += dt;
+        orb.life -= dt;
+        orb.trail.push({ x: orb.x, y: orb.y });
+        if (orb.trail.length > 7) orb.trail.shift();
+
+        // After brief burst-out (0.14s), smoothly steer and accelerate back into Center Core
+        if (orb.age > 0.14) {
+          const toX = CX - orb.x;
+          const toY = CY - orb.y;
+          const dist = Math.hypot(toX, toY) || 1;
+          if (dist < CORE_R * 0.72) {
+            s.corePulse = Math.max(s.corePulse, 0.55);
+            return false;
+          }
+          const pull = 1280 + orb.age * 900;
+          orb.vx += (toX / dist) * pull * dt;
+          orb.vy += (toY / dist) * pull * dt;
+          const spd = Math.hypot(orb.vx, orb.vy);
+          const maxOrbSpd = 660;
+          if (spd > maxOrbSpd) {
+            orb.vx = (orb.vx / spd) * maxOrbSpd;
+            orb.vy = (orb.vy / spd) * maxOrbSpd;
+          }
+        }
+        orb.x += orb.vx * dt;
+        orb.y += orb.vy * dt;
+        return orb.life > 0;
+      });
+      s.flashes = s.flashes.filter((fl) => {
+        fl.life -= dt;
+        return fl.life > 0;
+      });
+      s.chainArcs = s.chainArcs.filter((arc) => {
+        arc.life -= dt;
+        return arc.life > 0;
+      });
+
+      // Occasional subtle distant deep-space meteors
+      s.meteorCooldown -= dt;
+      if (s.meteorCooldown <= 0) {
+        s.meteorCooldown = 3.2 + Math.random() * 4.5;
+        const fromLeft = Math.random() < 0.5;
+        const startX = fromLeft ? -40 : W + 40;
+        const startY = 40 + Math.random() * (H * 0.55);
+        const spd = 420 + Math.random() * 240;
+        const ang = fromLeft ? 0.22 + Math.random() * 0.25 : Math.PI - (0.22 + Math.random() * 0.25);
+        s.meteors.push({
+          x: startX,
+          y: startY,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1.6,
+          maxLife: 1.6,
+          len: 52 + Math.random() * 42,
+        });
+      }
+      s.meteors = s.meteors.filter((m) => {
+        m.life -= dt;
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        return m.life > 0 && m.x > -140 && m.x < W + 140 && m.y < H + 100;
+      });
+
       s.floaters = s.floaters.filter((f) => {
         f.timer -= dt;
         return f.timer > 0;
@@ -1603,6 +1856,23 @@ export default function App() {
         }
       }
       ctx.globalAlpha = 1;
+
+      // Subtle distant shooting meteors in deep-space background
+      for (const m of s.meteors) {
+        const mAlpha = Math.sin(Math.max(0, m.life / m.maxLife) * Math.PI) * 0.28;
+        const spd = Math.hypot(m.vx, m.vy) || 1;
+        const tx = m.x - (m.vx / spd) * m.len;
+        const ty = m.y - (m.vy / spd) * m.len;
+        const mGrad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+        mGrad.addColorStop(0, `rgba(224, 242, 254, ${mAlpha.toFixed(3)})`);
+        mGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.strokeStyle = mGrad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      }
 
       // Subtle inward-contracting gravity rings showing low-level pull toward the center core
       for (let g = 0; g < 3; g++) {
@@ -1714,50 +1984,118 @@ export default function App() {
         ctx.lineDashOffset = 0;
       }
 
-      // Multi-pass Glowing Plasma Lasers with Muzzle Flare & Impact Starburst
+      // Multi-pass Glowing Plasma Lasers with Energy Helix, Muzzle Ring & Impact Starburst
       for (const l of s.lasers) {
         const lifeAlpha = Math.max(0, Math.min(1, l.life / 0.25));
         const ang = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
         const mx = l.x1 + Math.cos(ang) * (CORE_R + 4);
         const my = l.y1 + Math.sin(ang) * (CORE_R + 4);
+        const beamLen = Math.hypot(l.x2 - mx, l.y2 - my);
+        const perpX = -Math.sin(ang);
+        const perpY = Math.cos(ang);
 
         ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         // Outer luminous bloom
-        ctx.globalAlpha = lifeAlpha * 0.34;
+        ctx.globalAlpha = lifeAlpha * 0.36;
         ctx.strokeStyle = l.color;
-        ctx.lineWidth = 18;
+        ctx.lineWidth = 20;
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(l.x2, l.y2);
         ctx.stroke();
 
         // Mid plasma beam
-        ctx.globalAlpha = lifeAlpha * 0.85;
+        ctx.globalAlpha = lifeAlpha * 0.88;
         ctx.strokeStyle = l.color;
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 7.5;
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+
+        // Electric plasma helix ripple wrapped around the beam
+        const segs = 12;
+        ctx.globalAlpha = lifeAlpha * 0.72;
+        ctx.strokeStyle = l.color === '#ef4444' ? '#fecaca' : '#fde047';
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        for (let k = 0; k <= segs; k++) {
+          const frac = k / segs;
+          const amp = Math.sin(frac * Math.PI) * 8.5 * lifeAlpha;
+          const wave = Math.sin(frac * Math.PI * 5 + t * 48) * amp;
+          const bx = mx + (l.x2 - mx) * frac + perpX * wave;
+          const by = my + (l.y2 - my) * frac + perpY * wave;
+          if (k === 0) ctx.moveTo(bx, by);
+          else ctx.lineTo(bx, by);
+        }
         ctx.stroke();
 
         // White-hot core beam
         ctx.globalAlpha = lifeAlpha;
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(mx, my);
         ctx.lineTo(l.x2, l.y2);
         ctx.stroke();
 
-        // Muzzle flare & target impact bloom
-        const flareR = 14 + (1 - lifeAlpha) * 14;
-        ctx.fillStyle = '#ffffff';
-        ctx.globalAlpha = lifeAlpha * 0.9;
+        // Muzzle flare ring & target impact bloom
+        const flareR = 16 + (1 - lifeAlpha) * 16;
+        ctx.strokeStyle = l.color;
+        ctx.lineWidth = 2.4;
+        ctx.globalAlpha = lifeAlpha * 0.75;
         ctx.beginPath();
-        ctx.arc(mx, my, 8 * lifeAlpha, 0, Math.PI * 2);
-        ctx.arc(l.x2, l.y2, flareR * 0.5, 0, Math.PI * 2);
+        ctx.arc(mx, my, 10 + (1 - lifeAlpha) * 14, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = lifeAlpha * 0.92;
+        ctx.beginPath();
+        ctx.arc(mx, my, 7.5 * lifeAlpha, 0, Math.PI * 2);
+        ctx.arc(l.x2, l.y2, (beamLen > 20 ? flareR : 10) * 0.48, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+
+      // Cluster-Crush Crackling Chain Lightning Arcs
+      for (const arc of s.chainArcs) {
+        const a = Math.max(0, arc.life / arc.maxLife);
+        const dx = arc.x2 - arc.x1;
+        const dy = arc.y2 - arc.y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const px = -dy / len;
+        const py = dx / len;
+        const steps = 9;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        const drawBolt = (width: number, color: string, alpha: number) => {
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const frac = i / steps;
+            const jitter =
+              i === 0 || i === steps
+                ? 0
+                : Math.sin(arc.seed + i * 7.3 + t * 55) * 15 * Math.sin(frac * Math.PI);
+            const bx = arc.x1 + dx * frac + px * jitter;
+            const by = arc.y1 + dy * frac + py * jitter;
+            if (i === 0) ctx.moveTo(bx, by);
+            else ctx.lineTo(bx, by);
+          }
+          ctx.stroke();
+        };
+
+        drawBolt(8.5, '#fbbf24', a * 0.38);
+        drawBolt(3.4, '#4ade80', a * 0.85);
+        drawBolt(1.5, '#ffffff', a);
         ctx.restore();
       }
 
@@ -1790,9 +2128,17 @@ export default function App() {
       // 3D-Shaded Cratered Asteroids (100% uniform appearance — never reveals right vs. wrong!)
       for (const a of s.asteroids) {
         const isTargeted = aimActive && Math.hypot(aimX - a.x, aimY - a.y) <= a.r * 1.06;
+        // Ease-out back pop-in scale when wave spawns
+        const st = a.spawnT;
+        const popScale =
+          st >= 1 ? 1 : 1 + 2.1 * Math.pow(st - 1, 3) + 1.1 * Math.pow(st - 1, 2);
 
         ctx.save();
         ctx.translate(a.x, a.y);
+        if (popScale !== 1) {
+          ctx.scale(Math.max(0.05, popScale), Math.max(0.05, popScale));
+          ctx.globalAlpha = Math.min(1, st * 1.5);
+        }
 
         // Ambient floating depth shadow
         ctx.save();
@@ -1891,20 +2237,112 @@ export default function App() {
         ctx.restore();
       }
 
-      // Procedural Glowing Vector Spark Streaks
-      for (const sp of s.sparks) {
-        const a = Math.max(0, sp.life / sp.maxLife);
+      // Tumbling Polygonal Space-Rock Debris Shards
+      for (const db of s.debris) {
+        const a = Math.max(0, db.life / db.maxLife);
         ctx.save();
         ctx.globalAlpha = a;
-        ctx.strokeStyle = sp.color;
-        ctx.lineWidth = sp.size;
-        ctx.lineCap = 'round';
+        ctx.translate(db.x, db.y);
+        ctx.rotate(db.rot);
+        const sc = 0.4 + 0.6 * a;
+        ctx.scale(sc, sc);
         ctx.beginPath();
-        ctx.moveTo(sp.x, sp.y);
-        ctx.lineTo(sp.x - sp.vx * 0.045, sp.y - sp.vy * 0.045);
+        for (let k = 0; k < db.sides; k++) {
+          const ang = (k / db.sides) * Math.PI * 2;
+          const rr = db.size * (k % 2 === 0 ? 1 : 0.72);
+          const vx = Math.cos(ang) * rr;
+          const vy = Math.sin(ang) * rr;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = db.tone;
+        ctx.fill();
+        ctx.strokeStyle = db.rim;
+        ctx.lineWidth = 1.4;
         ctx.stroke();
         ctx.restore();
       }
+
+      // Instant 4-Point Starburst Impact Flash Blooms
+      for (const fl of s.flashes) {
+        const a = Math.max(0, fl.life / fl.maxLife);
+        const rad = fl.r * (1.28 - a * 0.45);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(fl.x, fl.y, 2, fl.x, fl.y, rad);
+        fg.addColorStop(0, `rgba(255, 255, 255, ${(a * 0.95).toFixed(3)})`);
+        fg.addColorStop(0.35, fl.color);
+        fg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalAlpha = a;
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(fl.x, fl.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp 4-point star flare spikes
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4 * a;
+        ctx.beginPath();
+        ctx.moveTo(fl.x - rad * 1.15, fl.y);
+        ctx.lineTo(fl.x + rad * 1.15, fl.y);
+        ctx.moveTo(fl.x, fl.y - rad * 1.15);
+        ctx.lineTo(fl.x, fl.y + rad * 1.15);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Additive-Blended Procedural Glowing Vector Spark Streaks
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (const sp of s.sparks) {
+        const a = Math.max(0, sp.life / sp.maxLife);
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = sp.size * (0.45 + a * 0.55);
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y);
+        ctx.lineTo(sp.x - sp.vx * 0.052, sp.y - sp.vy * 0.052);
+        ctx.stroke();
+
+        // Hot-white spark tip
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.size * 0.42 * a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Homing Gold Energy Orbs swooping into Center Core with luminous trails
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const orb of s.goldOrbs) {
+        const a = Math.min(1, orb.life * 2.2);
+        if (orb.trail.length > 1) {
+          for (let i = 1; i < orb.trail.length; i++) {
+            const frac = i / orb.trail.length;
+            ctx.globalAlpha = a * frac * 0.72;
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5 + frac * 4.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(orb.trail[i - 1].x, orb.trail[i - 1].y);
+            ctx.lineTo(orb.trail[i].x, orb.trail[i].y);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = a;
+        const og = ctx.createRadialGradient(orb.x, orb.y, 1, orb.x, orb.y, 12);
+        og.addColorStop(0, '#ffffff');
+        og.addColorStop(0.45, '#fde047');
+        og.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Gold Coin / Smiley / Spark burst particles
       for (const p of s.particles) {
@@ -2196,7 +2634,7 @@ export default function App() {
         <div className="topbar-modes">
           <button
             type="button"
-            className={`top-btn ${mode === AppMode.GAME && !showHighScores ? 'active' : ''}`}
+            className={`top-btn ui-inline-btn ${mode === AppMode.GAME && !showHighScores ? 'active' : ''}`}
             id="mode-game-btn"
             onClick={() => {
               setShowStartScreen(false);
@@ -2204,11 +2642,12 @@ export default function App() {
               setMode(AppMode.GAME);
             }}
           >
-            🚀 Blaster
+            <BlasterIcon />
+            <span>Blaster</span>
           </button>
           <button
             type="button"
-            className={`top-btn ${mode === AppMode.STUDY && !showHighScores ? 'active' : ''}`}
+            className={`top-btn ui-inline-btn ${mode === AppMode.STUDY && !showHighScores ? 'active' : ''}`}
             id="mode-study-btn"
             onClick={() => {
               setShowStartScreen(false);
@@ -2216,15 +2655,17 @@ export default function App() {
               setMode(AppMode.STUDY);
             }}
           >
-            🃏 Study ({CARDS.length})
+            <DeckCardsIcon />
+            <span>Study ({CARDS.length})</span>
           </button>
           <button
             type="button"
-            className={`top-btn hs-top-btn ${showHighScores ? 'active' : ''}`}
+            className={`top-btn ui-inline-btn hs-top-btn ${showHighScores ? 'active' : ''}`}
             id="high-scores-btn"
             onClick={() => setShowHighScores((prev) => !prev)}
           >
-            🏆 High Scores
+            <TrophyIcon />
+            <span>High Scores</span>
           </button>
         </div>
 
@@ -2234,7 +2675,7 @@ export default function App() {
         >
           <CountdownClockIcon remainingSec={displaySeconds} totalSec={ROUND_DURATION} />
           <span className="timer-digits">{formattedClock}</span>
-          {isTimerPaused && <span className="timer-paused-tag">⏸ PAUSED</span>}
+          {isTimerPaused && <span className="timer-paused-tag">PAUSED</span>}
         </div>
 
         <div
@@ -2242,7 +2683,7 @@ export default function App() {
           className={`life-pill ${livesLeft <= 6 ? 'life-critical' : ''}`}
           title="25 wrong answers resets the game"
         >
-          <span>❤️</span>
+          <HeartShieldIcon />
           <LifeBarSvg livesLeft={livesLeft} maxLives={MAX_WRONG_ANSWERS} />
           <span className={lifeCountClass}>
             {livesLeft}/{MAX_WRONG_ANSWERS}
@@ -2254,9 +2695,11 @@ export default function App() {
           <span id="score-ui" className="gold">
             {score}
           </span>{' '}
-          <span className="hud-sep" aria-hidden="true">·</span> 🔥{' '}
+          <span className="hud-sep" aria-hidden="true">·</span>
+          <FlameStreakIcon />
           <span id="streak-ui" className="gold">{streak}</span>{' '}
-          <span className="hud-sep" aria-hidden="true">·</span> ✅{' '}
+          <span className="hud-sep" aria-hidden="true">·</span>
+          <CheckNodeIcon />
           <span id="cleared-ui" className="cyan">
             {clearedCount}
           </span>
@@ -2264,18 +2707,19 @@ export default function App() {
 
         <button
           type="button"
-          className={`top-btn clue-top-btn ${showFieldClue ? 'active' : ''}`}
+          className={`top-btn ui-inline-btn clue-top-btn ${showFieldClue ? 'active' : ''}`}
           id="field-clue-btn"
           aria-expanded={showFieldClue}
           aria-controls="field-clue-popover"
           onClick={() => setShowFieldClue((prev) => !prev)}
         >
-          Field Clue
+          <CompassClueIcon />
+          <span>Field Clue</span>
         </button>
 
         <button
           type="button"
-          className="top-btn"
+          className="top-btn ui-inline-btn"
           id="reset-btn"
           onClick={() => {
             setShowFieldClue(false);
@@ -2283,7 +2727,8 @@ export default function App() {
             startNewMission('manual');
           }}
         >
-          🔄 Reset
+          <ResetOrbitIcon />
+          <span>Reset</span>
         </button>
       </div>
 
@@ -2407,11 +2852,12 @@ export default function App() {
           </button>
           <button
             type="button"
-            className="big-btn flip-btn"
+            className="big-btn flip-btn ui-inline-btn"
             id="flip-fc-btn"
             onClick={() => setFcFlipped((prev) => !prev)}
           >
-            🔄 Flip Card [Space]
+            <ResetOrbitIcon />
+            <span>Flip Card [Space]</span>
           </button>
           <button
             type="button"
@@ -2466,9 +2912,9 @@ export default function App() {
             <div className="modal-module-sub">{moduleSubtitle}</div>
           </div>
           <div className="modal-icons">
-            <span>⏱️</span>
-            <GoldCoinPilesIcon className="coin-pile-icon-lg" />
-            <span>🏆</span>
+            <ChronoAwardIcon />
+            <GoldCoinPilesIcon className="coin-pile-icon-lg modal-coin-float" />
+            <TrophyIcon className="ui-svg-icon-lg modal-trophy-float" />
           </div>
           <h1 className="modal-title">2:00 TIME&apos;S UP! RECORD YOUR SCORE!</h1>
           <p id="win-summary" className="modal-summary">
@@ -2719,7 +3165,7 @@ export default function App() {
         <button
           type="button"
           id="footer-gym-quest-btn"
-          className="footer-gym-trigger"
+          className="footer-gym-trigger ui-inline-btn"
           onClick={() => {
             setShowFieldClue(false);
             setShowHighScores(false);
@@ -2727,7 +3173,8 @@ export default function App() {
             setShowGymQuest(true);
           }}
         >
-          🔑 Room C105 After-Hours Gym
+          <KeyBulkheadIcon />
+          <span>Room C105 After-Hours Gym</span>
         </button>
       </footer>
     </>

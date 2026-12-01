@@ -4514,6 +4514,199 @@ canvas {
   }
 }
 
+/* ============================================================================
+   CUSTOM SVG ICON SYSTEM & TACTILE MICRO-ANIMATIONS
+   ============================================================================ */
+.ui-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.ui-inline-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.engine-socket {
+  gap: 5px;
+}
+
+.ui-svg-icon {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: transform 160ms var(--ease-snappy), filter 160ms ease;
+}
+
+.ui-svg-icon-sm {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  flex-shrink: 0;
+  transition: transform 160ms var(--ease-snappy), filter 160ms ease;
+}
+
+.ui-svg-icon-xs {
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.ui-svg-icon-lg {
+  width: 54px;
+  height: 54px;
+  display: inline-block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 16px rgba(251, 191, 36, 0.34));
+}
+
+.neon-launch-btn .neon-launch-icon {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 2px 6px rgba(4, 16, 31, 0.35));
+}
+
+/* Interactive button icon micro-motion */
+.top-btn:hover .icon-blaster,
+.neon-launch-btn:hover .icon-blaster {
+  transform: translate(1.5px, -1.5px) scale(1.08);
+}
+
+.top-btn:hover .icon-cards,
+.bulkhead-study-link:hover .icon-cards {
+  transform: rotate(-7deg) scale(1.08);
+}
+
+.top-btn:hover .icon-trophy {
+  transform: translateY(-1.5px) scale(1.1);
+}
+
+.top-btn:hover .icon-clue {
+  transform: rotate(22deg) scale(1.08);
+}
+
+.top-btn:hover .icon-reset,
+.big-btn:hover .icon-reset {
+  transform: rotate(95deg);
+}
+
+.footer-gym-trigger:hover .icon-key {
+  transform: rotate(-14deg) scale(1.1);
+}
+
+.aux-gym-launch-btn:hover .icon-hoop {
+  transform: rotate(18deg) scale(1.1);
+}
+
+/* Critical hull heart pulse */
+@keyframes heartUrgentPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 4px rgba(244, 63, 94, 0.55));
+  }
+  50% {
+    transform: scale(1.18);
+    filter: drop-shadow(0 0 10px rgba(244, 63, 94, 0.95));
+  }
+}
+
+.life-pill.life-critical .icon-heart {
+  animation: heartUrgentPulse 0.9s ease-in-out infinite;
+}
+
+/* OrbitalCrestSvg live telemetry animations */
+@keyframes crestOrbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes crestOrbitSpinReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes crestCoreBreathe {
+  0%,
+  100% {
+    opacity: 0.24;
+  }
+  50% {
+    opacity: 0.46;
+  }
+}
+
+.crest-orbit-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crestOrbitSpin 24s linear infinite;
+}
+
+.crest-orbit-ring-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crestOrbitSpinReverse 34s linear infinite;
+}
+
+.crest-core-glow {
+  animation: crestCoreBreathe 3.4s ease-in-out infinite;
+}
+
+/* Center science core ambient reactor aura */
+@keyframes coreAuraPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 30px color-mix(in srgb, var(--accent-color) 44%, transparent),
+      0 0 0 4px rgba(4, 10, 22, 0.65),
+      inset 0 0 20px color-mix(in srgb, var(--accent-color) 26%, transparent),
+      inset 0 2px 4px rgba(255, 255, 255, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 40px color-mix(in srgb, var(--accent-color) 62%, transparent),
+      0 0 0 4px rgba(4, 10, 22, 0.65),
+      inset 0 0 26px color-mix(in srgb, var(--accent-color) 38%, transparent),
+      inset 0 2px 4px rgba(255, 255, 255, 0.28);
+  }
+}
+
+#center-core:not(.core-recoil) {
+  animation: coreAuraPulse 3.6s ease-in-out infinite;
+}
+
+/* Win modal celebratory icon float */
+@keyframes modalFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.modal-coin-float {
+  animation: modalFloatSlow 2.6s ease-in-out infinite;
+}
+
+.modal-trophy-float {
+  animation: modalFloatSlow 2.6s ease-in-out 0.35s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .neon-launch-btn::after,
   .hud-score-pop,
@@ -4522,7 +4715,14 @@ canvas {
   .bulkhead-panel,
   #flashcard-box.fc-is-front,
   #flashcard-box.fc-is-back,
-  .timer-blink-red {
+  .timer-blink-red,
+  .crest-orbit-ring,
+  .crest-orbit-ring-reverse,
+  .crest-core-glow,
+  .life-pill.life-critical .icon-heart,
+  #center-core:not(.core-recoil),
+  .modal-coin-float,
+  .modal-trophy-float {
     animation: none !important;
   }
 
@@ -4536,7 +4736,9 @@ canvas {
   .footer-gym-trigger,
   .hs-row,
   #center-core,
-  #flashcard-box {
+  #flashcard-box,
+  .ui-svg-icon,
+  .ui-svg-icon-sm {
     transition: none !important;
   }
 }
