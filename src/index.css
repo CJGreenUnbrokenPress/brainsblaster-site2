@@ -5132,14 +5132,410 @@ canvas {
   }
 }
 
+/* ============================================================================
+   COMMERCIAL SCI-FI ARCADE POLISH:
+   3D Flashcard Flip, Hull Damage Pulse, & Docked Three-Engine Sanctum Portals
+   ============================================================================ */
+
+/* True 3D Tactile Flashcard Flip Perspective + Neon Edge-Glow */
+.fc-scene {
+  width: 100%;
+  perspective: 1400px;
+}
+
+#flashcard-box {
+  min-height: 400px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: none !important;
+}
+
+#flashcard-box:hover {
+  transform: translateY(-3px) rotateX(1.5deg);
+  box-shadow: none;
+}
+
+#flashcard-box.fc-is-back {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  transform: rotateY(180deg);
+}
+
+#flashcard-box.fc-is-back:hover {
+  transform: rotateY(180deg) translateY(-3px) rotateX(1.5deg);
+}
+
+#flashcard-box:active {
+  transform: scale(0.99);
+}
+
+#flashcard-box.fc-is-back:active {
+  transform: rotateY(180deg) scale(0.99);
+}
+
+.fc-face {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-height: 400px;
+  border-radius: 24px;
+  padding: 46px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.fc-face-front {
+  background:
+    radial-gradient(ellipse 82% 52% at 50% 0%, rgba(34, 211, 238, 0.16), transparent 64%),
+    linear-gradient(165deg, #162238 0%, #0b1120 100%);
+  border: 2.5px solid var(--engine-brain-glow);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.8),
+    0 0 24px color-mix(in srgb, var(--engine-brain-core) 34%, transparent),
+    inset 0 1px 0 rgba(207, 250, 254, 0.3);
+}
+
+.fc-face-back {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(ellipse 82% 52% at 50% 0%, rgba(251, 191, 36, 0.16), transparent 64%),
+    linear-gradient(165deg, #1b2438 0%, #0b1120 100%);
+  border: 2.5px solid var(--engine-hands-glow);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.8),
+    0 0 24px color-mix(in srgb, var(--engine-hands-core) 34%, transparent),
+    inset 0 1px 0 rgba(254, 243, 199, 0.3);
+}
+
+.fc-side-badge {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+}
+
+.fc-side-badge-front {
+  background: linear-gradient(180deg, #0ea5e9, #0284c7);
+  color: #ffffff;
+  box-shadow: 0 3px 12px rgba(2, 132, 199, 0.48);
+}
+
+.fc-side-badge-back {
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #0b0d13;
+  box-shadow: 0 3px 12px rgba(217, 119, 6, 0.48);
+}
+
+.fc-count-badge {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fc-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.fc-example-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fc-example-row .ui-svg-icon-sm {
+  margin-top: 2px;
+}
+
+/* Crisp Hull / Shield Impact Pulse Feedback When Health Drops */
+@keyframes hullHitRecoil {
+  0% {
+    transform: translateX(0) scale(1);
+    border-color: var(--engine-heart-glow);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--engine-heart-core) 85%, transparent);
+  }
+  20% {
+    transform: translateX(-4px) scale(1.06);
+    border-color: #ffe4e6;
+    box-shadow: 0 0 28px color-mix(in srgb, var(--engine-heart-core) 95%, transparent);
+  }
+  45% {
+    transform: translateX(4px) scale(1.03);
+  }
+  70% {
+    transform: translateX(-2px) scale(1.01);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes stageHullRimFlash {
+  0% {
+    box-shadow:
+      0 0 0 2.5px var(--engine-heart-glow),
+      inset 0 0 38px color-mix(in srgb, var(--engine-heart-core) 60%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0px transparent,
+      inset 0 0 0px transparent;
+  }
+}
+
+.life-pill.life-hit-flash {
+  animation: hullHitRecoil 420ms var(--ease-snappy);
+  background: linear-gradient(135deg, var(--engine-heart-deep), #1c0812);
+}
+
+#canvas-wrap.stage-hull-hit {
+  animation: stageHullRimFlash 420ms ease-out;
+}
+
+/* Online cloud indicator dot & topbar Sanctum portal button */
+.hs-online-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.85);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.portal-top-btn {
+  border-color: color-mix(in srgb, var(--engine-brain-glow) 60%, var(--sanctum-stone-bevel));
+  background: linear-gradient(180deg, var(--sanctum-stone-mid), var(--sanctum-obsidian-bg));
+  color: #e0f2fe;
+}
+
+.portal-top-btn:hover {
+  border-color: var(--engine-hands-glow);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--engine-brain-core) 45%, transparent);
+}
+
+.portal-top-btn:hover .icon-portal,
+.footer-sanctum-trigger:hover .icon-portal {
+  transform: scale(1.12);
+}
+
+/* Docked Three-Engine Sanctum Portals Row inside Threshold Curtain */
+.curtain-portals-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.curtain-portal-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border: 1.5px solid var(--sanctum-stone-bevel);
+  color: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 160ms var(--ease-snappy), border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.curtain-portal-btn:hover {
+  transform: translateY(-2px);
+}
+
+.curtain-portal-heart {
+  border-color: color-mix(in srgb, var(--engine-heart-core) 70%, var(--sanctum-stone-bevel));
+}
+
+.curtain-portal-heart:hover {
+  border-color: var(--engine-heart-glow);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--engine-heart-core) 40%, transparent);
+}
+
+.curtain-portal-hand {
+  border-color: color-mix(in srgb, var(--engine-hands-core) 70%, var(--sanctum-stone-bevel));
+}
+
+.curtain-portal-hand:hover {
+  border-color: var(--engine-hands-glow);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--engine-hands-core) 40%, transparent);
+}
+
+.curtain-portal-brain {
+  border-color: color-mix(in srgb, var(--engine-brain-core) 72%, var(--sanctum-stone-bevel));
+}
+
+.curtain-portal-brain:hover {
+  border-color: var(--engine-brain-glow);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--engine-brain-core) 42%, transparent);
+}
+
+.curtain-portal-svg {
+  width: 44px;
+  height: 56px;
+}
+
+.curtain-portal-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.curtain-portal-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: #94a3b8;
+}
+
+.curtain-portal-name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.curtain-portal-heart .curtain-portal-name {
+  color: var(--engine-heart-glow);
+}
+
+.curtain-portal-hand .curtain-portal-name {
+  color: var(--engine-hands-glow);
+}
+
+.curtain-portal-brain .curtain-portal-name {
+  color: var(--engine-brain-glow);
+}
+
+/* Room C105 Three-Engine Sanctum Portals Dock Overlay */
+.sanctum-dock-overlay {
+  z-index: 65;
+  padding: 16px;
+}
+
+.sanctum-dock-shell {
+  width: min(96vw, 960px);
+  max-height: 90dvh;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(2, 132, 199, 0.14), transparent 62%),
+    linear-gradient(180deg, var(--sanctum-stone-mid) 0%, var(--sanctum-obsidian-bg) 100%);
+  border: 2px solid var(--sanctum-stone-bevel);
+  border-radius: 22px;
+  padding: 18px 20px 22px;
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: modalEnter 180ms var(--ease-snappy);
+}
+
+.sanctum-dock-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--sanctum-stone-bevel);
+}
+
+.sanctum-dock-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sanctum-dock-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.sanctum-dock-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: var(--engine-brain-glow);
+}
+
+.sanctum-dock-heading {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2.3vw, 24px);
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #f8fafc;
+}
+
+.sanctum-dock-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-action-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.footer-sanctum-trigger {
+  border-color: color-mix(in srgb, var(--engine-brain-glow) 55%, var(--sanctum-stone-bevel));
+  background: linear-gradient(180deg, var(--sanctum-stone-mid), var(--sanctum-obsidian-bg));
+  color: #cffafe;
+}
+
+.footer-sanctum-trigger:hover {
+  border-color: var(--engine-hands-glow);
+  color: #fef3c7;
+}
+
+@media (max-width: 640px) {
+  .curtain-portals-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .neon-launch-btn::after,
   .hud-score-pop,
   .modal-card,
   .hs-modal-card,
   .bulkhead-panel,
-  #flashcard-box.fc-is-front,
-  #flashcard-box.fc-is-back,
+  .sanctum-dock-shell,
+  .life-pill.life-hit-flash,
+  #canvas-wrap.stage-hull-hit,
   .timer-blink-red,
   .crest-orbit-ring,
   .crest-orbit-ring-reverse,
@@ -5161,6 +5557,7 @@ canvas {
   .bulkhead-study-link,
   .sanctum-link-badge,
   .footer-gym-trigger,
+  .curtain-portal-btn,
   .hs-row,
   #center-core,
   #flashcard-box,
@@ -5171,6 +5568,7 @@ canvas {
     transition: none !important;
   }
 }
+
 
 
 

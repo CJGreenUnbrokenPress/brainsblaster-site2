@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { CARDS, FlashcardData, MODULE_CONFIG } from './data/cards';
-import { IN_GAME_FIELD_CLUE } from './data/doors';
+import { DoorId, IN_GAME_FIELD_CLUE } from './data/doors';
 import {
   GymQuestProgress,
   loadGymQuestProgress,
@@ -10,16 +10,23 @@ import {
 } from './data/gymQuest';
 import ThresholdCurtain from './components/ThresholdCurtain';
 import AfterHoursGymModal from './components/AfterHoursGymModal';
+import ThreeDoorsHub from './components/ThreeDoorsHub';
 import {
   BlasterIcon,
   CheckNodeIcon,
   ChronoAwardIcon,
   CompassClueIcon,
+  CrossHazardIcon,
   DeckCardsIcon,
   FlameStreakIcon,
   HeartShieldIcon,
   KeyBulkheadIcon,
+  LockShieldIcon,
+  MedalRankIcon,
+  PauseClockIcon,
+  PortalGatewayIcon,
   ResetOrbitIcon,
+  ScrollBoardIcon,
   TrophyIcon,
 } from './components/GameIcons';
 import { auth, signInWithGooglePopup } from './firebase';
@@ -660,9 +667,13 @@ export default function App() {
   const [wrongHits, setWrongHits] = useState<number>(0);
   const [displaySeconds, setDisplaySeconds] = useState<number>(ROUND_DURATION);
   const [isWon, setIsWon] = useState<boolean>(false);
+  const [displayScore, setDisplayScore] = useState<number>(0);
+  const displayScoreRef = useRef<number>(0);
   const [scorePopPulse, setScorePopPulse] = useState<boolean>(false);
+  const [hullDamageFlash, setHullDamageFlash] = useState<boolean>(false);
   const [coreHitRecoil, setCoreHitRecoil] = useState<boolean>(false);
   const prevScoreRef = useRef<number>(0);
+  const prevWrongHitsRef = useRef<number>(0);
 
   // Study Flashcards UI state
   const [fcIndex, setFcIndex] = useState<number>(0);
@@ -684,6 +695,11 @@ export default function App() {
   const [showGymQuest, setShowGymQuest] = useState<boolean>(false);
   const showGymQuestRef = useRef<boolean>(false);
   showGymQuestRef.current = showGymQuest;
+
+  const [showSanctumDock, setShowSanctumDock] = useState<boolean>(false);
+  const showSanctumDockRef = useRef<boolean>(false);
+  showSanctumDockRef.current = showSanctumDock;
+  const [activeSanctumDoorId, setActiveSanctumDoorId] = useState<DoorId | null>(null);
 
   const [questProgress, setQuestProgress] = useState<GymQuestProgress>(() =>
     loadGymQuestProgress()
@@ -1230,16 +1246,57 @@ export default function App() {
     return () => window.clearInterval(intervalId);
   }, [authReady, authUser, isWon]);
 
-  // Trigger crisp HUD pop pulse when player scores Gold
+  // Trigger crisp HUD pop pulse & smooth rolling arcade Gold ticker
   useEffect(() => {
+    let popTimer: number | undefined;
     if (score > prevScoreRef.current) {
       setScorePopPulse(true);
-      const tId = window.setTimeout(() => setScorePopPulse(false), 180);
-      prevScoreRef.current = score;
-      return () => window.clearTimeout(tId);
+      popTimer = window.setTimeout(() => setScorePopPulse(false), 220);
     }
     prevScoreRef.current = score;
+
+    if (score <= displayScoreRef.current) {
+      displayScoreRef.current = score;
+      setDisplayScore(score);
+      return () => {
+        if (popTimer !== undefined) window.clearTimeout(popTimer);
+      };
+    }
+
+    const startVal = displayScoreRef.current;
+    const delta = score - startVal;
+    const duration = Math.min(420, Math.max(160, delta * 0.65));
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      const p = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const nextVal = Math.round(startVal + delta * eased);
+      displayScoreRef.current = nextVal;
+      setDisplayScore(nextVal);
+      if (p < 1) {
+        rafId = requestAnimationFrame(step);
+      }
+    };
+    rafId = requestAnimationFrame(step);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (popTimer !== undefined) window.clearTimeout(popTimer);
+    };
   }, [score]);
+
+  // Trigger crisp shield/hull pulse feedback whenever player health drops
+  useEffect(() => {
+    if (wrongHits > prevWrongHitsRef.current) {
+      setHullDamageFlash(true);
+      const tId = window.setTimeout(() => setHullDamageFlash(false), 420);
+      prevWrongHitsRef.current = wrongHits;
+      return () => window.clearTimeout(tId);
+    }
+    prevWrongHitsRef.current = wrongHits;
+  }, [wrongHits]);
 
   // Apply MODULE_CONFIG themeAccent CSS variable on mount
   useEffect(() => {
@@ -1262,8 +1319,12 @@ export default function App() {
       if (showGymQuestRef.current) return;
       if (e.key === 'Escape') {
         setShowFieldClue(false);
+        if (showSanctumDockRef.current) {
+          setShowSanctumDock(false);
+        }
         return;
       }
+      if (showSanctumDockRef.current) return;
       if (showStartScreenRef.current && !showHighScoresRef.current) {
         const tag = (document.activeElement?.tagName || '').toUpperCase();
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A') return;
@@ -1299,9 +1360,9 @@ export default function App() {
     const updateGame = (dt: number) => {
       const s = simRef.current;
 
-      // Poll Xbox Gamepad if connected (paused while After-Hours Gymnasium is open)
+      // Poll Xbox Gamepad if connected (paused while After-Hours Gymnasium or Sanctum Dock is open)
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-      const gp = showGymQuestRef.current ? null : pads[0];
+      const gp = showGymQuestRef.current || showSanctumDockRef.current ? null : pads[0];
       if (gp) {
         if (s.padCursor.cooldown > 0) s.padCursor.cooldown -= dt;
         if (s.padCursor.navCooldown > 0) s.padCursor.navCooldown -= dt;
@@ -1375,12 +1436,13 @@ export default function App() {
         }
       }
 
-      // Freeze countdown & physics whenever on Start Screen, Study Cards tab, High Scores, or After-Hours Gym!
+      // Freeze countdown & physics whenever on Start Screen, Study Cards tab, High Scores, Sanctum Dock, or After-Hours Gym!
       if (
         modeRef.current !== AppMode.GAME ||
         showStartScreenRef.current ||
         showHighScoresRef.current ||
-        showGymQuestRef.current
+        showGymQuestRef.current ||
+        showSanctumDockRef.current
       ) {
         return;
       }
@@ -2593,7 +2655,8 @@ export default function App() {
   const studyCard = CARDS[fcIndex];
   const timerPhaseClass = getTimerPhaseClass(displaySeconds);
   const isTimerPaused =
-    (showStartScreen || mode === AppMode.STUDY || showHighScores || showGymQuest) && !isWon;
+    (showStartScreen || mode === AppMode.STUDY || showHighScores || showGymQuest || showSanctumDock) &&
+    !isWon;
   const formattedClock = formatCountdown(displaySeconds);
   const moduleSubtitle = `${MODULE_CONFIG.moduleNumber}: ${MODULE_CONFIG.moduleTitle}`;
   const livesLeft = Math.max(0, MAX_WRONG_ANSWERS - wrongHits);
@@ -2609,11 +2672,32 @@ export default function App() {
     ? top50Scores.findIndex((entry) => entry.id === scoreRecordedId)
     : -1;
 
-  const formatRankLabel = (idx: number): string => {
-    if (idx === 0) return '🥇 #1';
-    if (idx === 1) return '🥈 #2';
-    if (idx === 2) return '🥉 #3';
-    return `#${idx + 1}`;
+  const renderRankBadge = (idx: number) => {
+    if (idx === 0) {
+      return (
+        <span className="ui-inline-row">
+          <MedalRankIcon tier="gold" />
+          <span>#1</span>
+        </span>
+      );
+    }
+    if (idx === 1) {
+      return (
+        <span className="ui-inline-row">
+          <MedalRankIcon tier="silver" />
+          <span>#2</span>
+        </span>
+      );
+    }
+    if (idx === 2) {
+      return (
+        <span className="ui-inline-row">
+          <MedalRankIcon tier="bronze" />
+          <span>#3</span>
+        </span>
+      );
+    }
+    return <span>#{idx + 1}</span>;
   };
 
   const getRowRankClass = (idx: number): string => {
@@ -2680,7 +2764,7 @@ export default function App() {
 
         <div
           id="life-ui"
-          className={`life-pill ${livesLeft <= 6 ? 'life-critical' : ''}`}
+          className={`life-pill ${livesLeft <= 6 ? 'life-critical' : ''} ${hullDamageFlash ? 'life-hit-flash' : ''}`}
           title="25 wrong answers resets the game"
         >
           <HeartShieldIcon />
@@ -2693,7 +2777,7 @@ export default function App() {
         <div className={`pill hud-score-pill ${scorePopPulse ? 'hud-score-pop' : ''}`}>
           <GoldCoinPilesIcon className="coin-pile-icon" /> Gold:{' '}
           <span id="score-ui" className="gold">
-            {score}
+            {displayScore}
           </span>{' '}
           <span className="hud-sep" aria-hidden="true">·</span>
           <FlameStreakIcon />
@@ -2704,6 +2788,20 @@ export default function App() {
             {clearedCount}
           </span>
         </div>
+
+        <button
+          type="button"
+          className={`top-btn ui-inline-btn portal-top-btn ${showSanctumDock ? 'active' : ''}`}
+          id="sanctum-portals-btn"
+          onClick={() => {
+            setShowFieldClue(false);
+            setShowHighScores(false);
+            setShowSanctumDock((prev) => !prev);
+          }}
+        >
+          <PortalGatewayIcon />
+          <span>Sanctum</span>
+        </button>
 
         <button
           type="button"
@@ -2770,7 +2868,7 @@ export default function App() {
 
       {/* ASTEROID BLASTER MODE */}
       <div id="game-stage" className={mode === AppMode.GAME ? '' : 'hidden'}>
-        <div id="canvas-wrap">
+        <div id="canvas-wrap" className={hullDamageFlash ? 'stage-hull-hit' : ''}>
           <canvas
             ref={canvasRef}
             id="space"
@@ -2793,23 +2891,34 @@ export default function App() {
 
       {/* STUDY FLASHCARD MODE */}
       <div id="study-stage" className={mode === AppMode.STUDY ? '' : 'hidden'}>
-        <div className="study-pause-banner">
-          ⏸ Clock Frozen at <strong>{formattedClock}</strong> — Study the cards for the right answers, then flip back to Asteroid Blaster to resume!
+        <div className="study-pause-banner ui-inline-row">
+          <PauseClockIcon />
+          <span>
+            Clock Frozen at <strong>{formattedClock}</strong> — Study the cards for the right answers, then flip back to Asteroid Blaster to resume!
+          </span>
         </div>
-        <div
-          id="flashcard-box"
-          className={fcFlipped ? 'fc-is-back' : 'fc-is-front'}
-          onClick={() => setFcFlipped((prev) => !prev)}
-        >
-          <div id="fc-side-badge">
-            {fcFlipped ? 'BACK • DEFINITION & EXAMPLES' : 'FRONT • TAP CARD TO FLIP'}
-          </div>
-          <div id="fc-count-badge">
-            Card {fcIndex + 1} of {CARDS.length}
-          </div>
-          <div id="fc-content">
-            {!fcFlipped ? (
-              <>
+        <div className="fc-scene">
+          <div
+            id="flashcard-box"
+            className={fcFlipped ? 'fc-is-back' : 'fc-is-front'}
+            onClick={() => setFcFlipped((prev) => !prev)}
+            role="button"
+            tabIndex={0}
+            aria-label={`Flashcard ${fcIndex + 1} of ${CARDS.length}: ${studyCard.word}. Click or press Space to flip.`}
+            onKeyDown={(e) => {
+              if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                setFcFlipped((prev) => !prev);
+              }
+            }}
+          >
+            {/* FRONT FACE */}
+            <div className="fc-face fc-face-front">
+              <div className="fc-side-badge fc-side-badge-front">FRONT • TAP CARD TO FLIP</div>
+              <div className="fc-count-badge">
+                Card {fcIndex + 1} of {CARDS.length}
+              </div>
+              <div className="fc-content">
                 <div id="fc-art">{studyCard.renderSvg()}</div>
                 <div className="fc-word">{studyCard.word}</div>
                 <div className="fc-meta">
@@ -2818,9 +2927,16 @@ export default function App() {
                 <p className="fc-cue">
                   <em>Image Cue: {studyCard.cue}</em>
                 </p>
-              </>
-            ) : (
-              <>
+              </div>
+            </div>
+
+            {/* BACK FACE */}
+            <div className="fc-face fc-face-back">
+              <div className="fc-side-badge fc-side-badge-back">BACK • DEFINITION &amp; EXAMPLES</div>
+              <div className="fc-count-badge">
+                Card {fcIndex + 1} of {CARDS.length}
+              </div>
+              <div className="fc-content">
                 <div className="fc-word fc-word-back">{studyCard.word}</div>
                 <div className="fc-meta">
                   {studyCard.pos} • {studyCard.syllables} • {studyCard.pron}
@@ -2828,14 +2944,18 @@ export default function App() {
                 <div className="fc-detail">
                   <strong>Definition:</strong> {studyCard.def}
                 </div>
-                <div className="fc-detail">
-                  <strong>✅ {studyCard.example}</strong>
+                <div className="fc-detail fc-example-row">
+                  <CheckNodeIcon className="ui-svg-icon-sm icon-check" />
+                  <strong>{studyCard.example}</strong>
                 </div>
-                <div className="fc-detail fc-non-example">
-                  <strong>❌ Non-example:</strong> {studyCard.nonExample}
+                <div className="fc-detail fc-non-example fc-example-row">
+                  <CrossHazardIcon className="ui-svg-icon-sm icon-hazard" />
+                  <span>
+                    <strong>Non-example:</strong> {studyCard.nonExample}
+                  </span>
                 </div>
-              </>
-            )}
+              </div>
+            </div>
           </div>
         </div>
         <div className="fc-controls">
@@ -2873,8 +2993,8 @@ export default function App() {
         </div>
       </div>
 
-      {/* PART A — THE THRESHOLD CURTAIN (ZERO-FRICTION CLASSROOM LAUNCH + AUXILIARY BULKHEAD) */}
-      {showStartScreen && !showHighScores && !showGymQuest && (
+      {/* PART A — THE THRESHOLD CURTAIN (ZERO-FRICTION CLASSROOM LAUNCH + DOCKED SANCTUM PORTALS) */}
+      {showStartScreen && !showHighScores && !showGymQuest && !showSanctumDock && (
         <ThresholdCurtain
           seriesTitle={MODULE_CONFIG.seriesTitle}
           moduleSubtitle={moduleSubtitle}
@@ -2892,7 +3012,68 @@ export default function App() {
             setShowStartScreen(false);
             setShowGymQuest(true);
           }}
+          onOpenSanctumDoor={(doorId) => {
+            setShowStartScreen(false);
+            setActiveSanctumDoorId(doorId);
+            setShowSanctumDock(true);
+          }}
         />
+      )}
+
+      {/* ROOM C105 THREE-ENGINE SANCTUM PORTALS DOCK (ACCESSIBLE ANYTIME FROM MAIN HUD & CURTAIN) */}
+      {showSanctumDock && (
+        <div
+          id="sanctum-dock-modal"
+          className="modal sanctum-dock-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Room C105 Three-Engine Sanctum Portals Dock"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !activeSanctumDoorId) {
+              setShowSanctumDock(false);
+            }
+          }}
+        >
+          <div className="sanctum-dock-shell">
+            <div className="sanctum-dock-header">
+              <div className="sanctum-dock-title-group">
+                <PortalGatewayIcon className="ui-svg-icon sanctum-dock-icon" />
+                <div>
+                  <div className="sanctum-dock-eyebrow">ROOM C105 SPACE STATION • DIMENSIONAL DOCK</div>
+                  <h2 className="sanctum-dock-heading">THREE-ENGINE SANCTUM GATEWAY</h2>
+                </div>
+              </div>
+              <div className="sanctum-dock-actions">
+                <button
+                  type="button"
+                  className="top-btn ui-inline-btn"
+                  onClick={() => {
+                    setActiveSanctumDoorId(null);
+                    setShowSanctumDock(false);
+                    setShowGymQuest(true);
+                  }}
+                >
+                  <KeyBulkheadIcon />
+                  <span>After-Hours Gym</span>
+                </button>
+                <button
+                  type="button"
+                  className="hs-close-btn"
+                  onClick={() => {
+                    setActiveSanctumDoorId(null);
+                    setShowSanctumDock(false);
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+            <ThreeDoorsHub
+              activeDoorId={activeSanctumDoorId}
+              onActiveDoorChange={setActiveSanctumDoorId}
+            />
+          </div>
+        </div>
       )}
 
       {/* PART B — ROOM C105 AFTER-HOURS GYMNASIUM & THREE-DOOR HALLWAY */}
@@ -2951,14 +3132,22 @@ export default function App() {
                 />
                 <button
                   type="submit"
-                  className="big-btn record-btn"
+                  className="big-btn record-btn ui-inline-btn"
                   disabled={isSubmittingScore || !isValidInitials(initialsInput)}
                 >
-                  {isSubmittingScore
-                    ? 'Saving...'
-                    : authUser
-                      ? '🏆 Record Score'
-                      : '🔑 Sign In & Record Score'}
+                  {isSubmittingScore ? (
+                    <span>Saving...</span>
+                  ) : authUser ? (
+                    <>
+                      <TrophyIcon />
+                      <span>Record Score</span>
+                    </>
+                  ) : (
+                    <>
+                      <KeyBulkheadIcon />
+                      <span>Sign In &amp; Record Score</span>
+                    </>
+                  )}
                 </button>
               </div>
               {recordError && (
@@ -2966,40 +3155,46 @@ export default function App() {
                   <div className="record-error">{recordError}</div>
                   <button
                     type="button"
-                    className="secondary-btn"
+                    className="secondary-btn ui-inline-btn"
                     onClick={() => startNewMission('manual')}
                   >
-                    🚀 Play New 2:00 Round Anyway
+                    <BlasterIcon />
+                    <span>Play New 2:00 Round Anyway</span>
                   </button>
                 </>
               )}
             </form>
           ) : (
             <div className="initials-panel">
-              <div className="record-feedback">
-                ✅ Saved to Global Memory as <strong>{initialsInput}</strong>!
-                {recordedRankIndex >= 0
-                  ? ` Ranked #${recordedRankIndex + 1} in the Global Top 50!`
-                  : ''}
+              <div className="record-feedback ui-inline-row">
+                <CheckNodeIcon />
+                <span>
+                  Saved to Global Memory as <strong>{initialsInput}</strong>!
+                  {recordedRankIndex >= 0
+                    ? ` Ranked #${recordedRankIndex + 1} in the Global Top 50!`
+                    : ''}
+                </span>
               </div>
               <div className="modal-actions">
                 <button
                   type="button"
-                  className="secondary-btn"
+                  className="secondary-btn ui-inline-btn"
                   onClick={() => {
                     setLbTab(LeaderboardTab.TOP50);
                     setShowHighScores(true);
                   }}
                 >
-                  🏆 View Top 50 High Scores
+                  <TrophyIcon />
+                  <span>View Top 50 High Scores</span>
                 </button>
                 <button
                   type="button"
-                  className="big-btn"
+                  className="big-btn ui-inline-btn"
                   id="replay-btn"
                   onClick={() => startNewMission('manual')}
                 >
-                  🚀 Start New 2:00 Gold Rush
+                  <BlasterIcon />
+                  <span>Start New 2:00 Gold Rush</span>
                 </button>
               </div>
             </div>
@@ -3042,20 +3237,25 @@ export default function App() {
               className="hs-close-btn"
               onClick={() => setShowHighScores(false)}
             >
-              ✕ Close
+              Close
             </button>
           </div>
 
           <div className="hs-auth-bar">
             {authUser ? (
-              <span>
-                🟢 Global Cloud Memory Active ({authUser.email ?? 'Signed In'})
+              <span className="ui-inline-row">
+                <span className="hs-online-dot" aria-hidden="true" />
+                <span>Global Cloud Memory Active ({authUser.email ?? 'Signed In'})</span>
               </span>
             ) : (
               <>
-                <span>🔒 Sign in with Google to view &amp; sync global scores across all devices</span>
-                <button type="button" className="top-btn" onClick={handleGoogleSignInClick}>
-                  🔑 Sign In with Google
+                <span className="ui-inline-row">
+                  <LockShieldIcon />
+                  <span>Sign in with Google to view &amp; sync global scores across all devices</span>
+                </span>
+                <button type="button" className="top-btn ui-inline-btn" onClick={handleGoogleSignInClick}>
+                  <KeyBulkheadIcon />
+                  <span>Sign In with Google</span>
                 </button>
               </>
             )}
@@ -3064,24 +3264,27 @@ export default function App() {
           <div className="hs-tabs">
             <button
               type="button"
-              className={`hs-tab-btn ${lbTab === LeaderboardTab.TOP50 ? 'active' : ''}`}
+              className={`hs-tab-btn ui-inline-btn ${lbTab === LeaderboardTab.TOP50 ? 'active' : ''}`}
               onClick={() => setLbTab(LeaderboardTab.TOP50)}
             >
-              📜 Top 50 Scores ({top50Scores.length})
+              <ScrollBoardIcon />
+              <span>Top 50 Scores ({top50Scores.length})</span>
             </button>
             <button
               type="button"
-              className={`hs-tab-btn ${lbTab === LeaderboardTab.TOP10 ? 'active' : ''}`}
+              className={`hs-tab-btn ui-inline-btn ${lbTab === LeaderboardTab.TOP10 ? 'active' : ''}`}
               onClick={() => setLbTab(LeaderboardTab.TOP10)}
             >
-              🥇 Global Best Top 10
+              <MedalRankIcon tier="gold" />
+              <span>Global Best Top 10</span>
             </button>
             <button
               type="button"
-              className={`hs-tab-btn ${lbTab === LeaderboardTab.LIVE ? 'active' : ''}`}
+              className={`hs-tab-btn ui-inline-btn ${lbTab === LeaderboardTab.LIVE ? 'active' : ''}`}
               onClick={() => setLbTab(LeaderboardTab.LIVE)}
             >
-              <span className="hs-live-dot" /> Live Playing Now ({liveSessions.length})
+              <span className="hs-live-dot" />
+              <span>Live Playing Now ({liveSessions.length})</span>
             </button>
           </div>
 
@@ -3089,8 +3292,9 @@ export default function App() {
             {!authUser ? (
               <div className="hs-empty">
                 <div>Sign in with Google once to unlock live Global Top 50 rankings.</div>
-                <button type="button" className="big-btn record-btn" onClick={handleGoogleSignInClick}>
-                  🔑 Connect Google Account
+                <button type="button" className="big-btn record-btn ui-inline-btn" onClick={handleGoogleSignInClick}>
+                  <KeyBulkheadIcon />
+                  <span>Connect Google Account</span>
                 </button>
               </div>
             ) : lbTab === LeaderboardTab.LIVE ? (
@@ -3106,14 +3310,18 @@ export default function App() {
                       sess.authorUid === authUser.uid ? 'hs-row-highlight' : ''
                     }`}
                   >
-                    <div className="hs-rank">{formatRankLabel(idx)}</div>
+                    <div className="hs-rank">{renderRankBadge(idx)}</div>
                     <div className="hs-initials-badge">{sess.initials}</div>
                     <div className="hs-gold-val">
                       <GoldCoinPilesIcon className="coin-pile-icon" />
                       <span>{sess.score}</span>
                     </div>
-                    <div className="hs-stats-meta">
-                      ⏱️ {formatCountdown(sess.timeLeftSec)} • ✅ {sess.cardsCleared}
+                    <div className="hs-stats-meta ui-inline-row">
+                      <PauseClockIcon className="ui-svg-icon-xs" />
+                      <span>{formatCountdown(sess.timeLeftSec)}</span>
+                      <span aria-hidden="true">·</span>
+                      <CheckNodeIcon className="ui-svg-icon-xs" />
+                      <span>{sess.cardsCleared}</span>
                     </div>
                   </div>
                 ))
@@ -3130,14 +3338,18 @@ export default function App() {
                     entry.id === scoreRecordedId ? 'hs-row-highlight' : ''
                   }`}
                 >
-                  <div className="hs-rank">{formatRankLabel(idx)}</div>
+                  <div className="hs-rank">{renderRankBadge(idx)}</div>
                   <div className="hs-initials-badge">{entry.initials}</div>
                   <div className="hs-gold-val">
                     <GoldCoinPilesIcon className="coin-pile-icon" />
                     <span>{entry.score}</span>
                   </div>
-                  <div className="hs-stats-meta">
-                    ✅ {entry.cardsCleared} Cards • 🔥 {entry.bestStreak}
+                  <div className="hs-stats-meta ui-inline-row">
+                    <CheckNodeIcon className="ui-svg-icon-xs" />
+                    <span>{entry.cardsCleared} Cards</span>
+                    <span aria-hidden="true">·</span>
+                    <FlameStreakIcon className="ui-svg-icon-xs" />
+                    <span>{entry.bestStreak}</span>
                   </div>
                 </div>
               ))
@@ -3148,10 +3360,11 @@ export default function App() {
             <div className="modal-actions">
               <button
                 type="button"
-                className="big-btn record-btn"
+                className="big-btn record-btn ui-inline-btn"
                 onClick={() => startNewMission('manual')}
               >
-                🚀 Start New 2:00 Gold Rush
+                <BlasterIcon />
+                <span>Start New 2:00 Gold Rush</span>
               </button>
             </div>
           )}
@@ -3162,20 +3375,36 @@ export default function App() {
         <span className="copyright-footer-text">
           Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
         </span>
-        <button
-          type="button"
-          id="footer-gym-quest-btn"
-          className="footer-gym-trigger ui-inline-btn"
-          onClick={() => {
-            setShowFieldClue(false);
-            setShowHighScores(false);
-            setShowStartScreen(false);
-            setShowGymQuest(true);
-          }}
-        >
-          <KeyBulkheadIcon />
-          <span>Room C105 After-Hours Gym</span>
-        </button>
+        <div className="footer-action-cluster">
+          <button
+            type="button"
+            id="footer-sanctum-dock-btn"
+            className="footer-gym-trigger footer-sanctum-trigger ui-inline-btn"
+            onClick={() => {
+              setShowFieldClue(false);
+              setShowHighScores(false);
+              setShowStartScreen(false);
+              setShowSanctumDock(true);
+            }}
+          >
+            <PortalGatewayIcon className="ui-svg-icon-sm icon-portal" />
+            <span>Three-Engine Sanctum Portals</span>
+          </button>
+          <button
+            type="button"
+            id="footer-gym-quest-btn"
+            className="footer-gym-trigger ui-inline-btn"
+            onClick={() => {
+              setShowFieldClue(false);
+              setShowHighScores(false);
+              setShowStartScreen(false);
+              setShowGymQuest(true);
+            }}
+          >
+            <KeyBulkheadIcon />
+            <span>Room C105 After-Hours Gym</span>
+          </button>
+        </div>
       </footer>
     </>
   );

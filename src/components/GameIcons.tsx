@@ -287,3 +287,138 @@ export function EngineEmblemIcon({
 }) {
   return <SanctumEngineIcon engine={engine} className={className} />;
 }
+
+export function LockShieldIcon({ className = 'ui-svg-icon-sm icon-lock' }: IconProps) {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}-body`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#7dd3fc" />
+          <stop offset="55%" stopColor="#0284c7" />
+          <stop offset="100%" stopColor="#1e3a8a" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M7.5 10.5 V7.8 C7.5 5.2 9.5 3.2 12 3.2 C14.5 3.2 16.5 5.2 16.5 7.8 V10.5"
+        fill="none"
+        stroke="#fde047"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      <rect
+        x="4.5"
+        y="10.2"
+        width="15"
+        height="10.8"
+        rx="3"
+        fill={`url(#${id}-body)`}
+        stroke="#bae6fd"
+        strokeWidth="1.4"
+      />
+      <circle cx="12" cy="14.6" r="1.7" fill="#fef08a" />
+      <path d="M12 16.1 V18.4" stroke="#fef08a" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PauseClockIcon({ className = 'ui-svg-icon-sm icon-pause' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9.4" fill="rgba(8, 47, 73, 0.78)" stroke="#38bdf8" strokeWidth="1.8" />
+      <rect x="8.2" y="7.6" width="2.7" height="8.8" rx="1.1" fill="#fde047" />
+      <rect x="13.1" y="7.6" width="2.7" height="8.8" rx="1.1" fill="#fde047" />
+    </svg>
+  );
+}
+
+export function CrossHazardIcon({ className = 'ui-svg-icon-sm icon-hazard' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="9.2" fill="rgba(127, 29, 29, 0.55)" stroke="#fb7185" strokeWidth="1.7" />
+      <path
+        d="M8.5 8.5 L15.5 15.5 M15.5 8.5 L8.5 15.5"
+        stroke="#ffe4e6"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function MedalRankIcon({
+  tier = 'gold',
+  className = 'ui-svg-icon-sm icon-medal',
+}: {
+  tier?: 'gold' | 'silver' | 'bronze';
+  className?: string;
+}) {
+  const id = useId();
+  const stops =
+    tier === 'gold'
+      ? ['#fef08a', '#fbbf24', '#b45309']
+      : tier === 'silver'
+        ? ['#f8fafc', '#cbd5e1', '#64748b']
+        : ['#fed7aa', '#ea580c', '#7c2d12'];
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}-disc`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor={stops[0]} />
+          <stop offset="55%" stopColor={stops[1]} />
+          <stop offset="100%" stopColor={stops[2]} />
+        </linearGradient>
+      </defs>
+      <path d="M8 2.5 L10.5 9 H7 L4.5 2.5 Z" fill="#0ea5e9" />
+      <path d="M16 2.5 L13.5 9 H17 L19.5 2.5 Z" fill="#38bdf8" />
+      <circle cx="12" cy="14.5" r="7" fill={`url(#${id}-disc)`} stroke="#ffffff" strokeWidth="1.2" />
+      <polygon
+        points="12,10.4 13.1,13 15.9,13.2 13.7,15 14.4,17.7 12,16.2 9.6,17.7 10.3,15 8.1,13.2 10.9,13"
+        fill="#0f172a"
+        opacity="0.72"
+      />
+    </svg>
+  );
+}
+
+export function ScrollBoardIcon({ className = 'ui-svg-icon-sm icon-scroll' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <rect
+        x="4.5"
+        y="3.5"
+        width="15"
+        height="17"
+        rx="2.6"
+        fill="rgba(15, 23, 42, 0.85)"
+        stroke="#38bdf8"
+        strokeWidth="1.7"
+      />
+      <line x1="8" y1="8.5" x2="16" y2="8.5" stroke="#fde047" strokeWidth="1.9" strokeLinecap="round" />
+      <line x1="8" y1="12.5" x2="16" y2="12.5" stroke="#bae6fd" strokeWidth="1.7" strokeLinecap="round" />
+      <line x1="8" y1="16.5" x2="13.5" y2="16.5" stroke="#38bdf8" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PortalGatewayIcon({ className = 'ui-svg-icon icon-portal' }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <path
+        d="M4.5 21 V11 C4.5 6.3 7.8 3.2 12 3.2 C16.2 3.2 19.5 6.3 19.5 11 V21 Z"
+        fill="#161925"
+        stroke="#22D3EE"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.5 20.2 V11.4 C7.5 8.2 9.4 6.2 12 6.2 C14.6 6.2 16.5 8.2 16.5 11.4 V20.2"
+        fill="#0B0D13"
+        stroke="#FBBF24"
+        strokeWidth="1.2"
+      />
+      <circle cx="12" cy="13.2" r="3" fill="#E11D48" stroke="#FFE4E6" strokeWidth="1.1" />
+      <polygon points="10.2,2.2 13.8,2.2 13,5.2 11,5.2" fill="#FBBF24" />
+    </svg>
+  );
+}

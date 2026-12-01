@@ -1,12 +1,13 @@
 /* Copyright (c) 2026 Unbroken Press LLC. All Rights Reserved. */
 import React from 'react';
+import { DoorId } from '../data/doors';
 import { GymQuestProgress, SANCTUM_URL } from '../data/gymQuest';
 import {
   BasketballEngineIcon,
   BlasterIcon,
   DeckCardsIcon,
 } from './GameIcons';
-import { SanctumEngineIcon } from './SanctumEmblems';
+import { SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
 
 interface ThresholdCurtainProps {
   seriesTitle: string;
@@ -16,6 +17,7 @@ interface ThresholdCurtainProps {
   onPlayNow: () => void;
   onOpenStudy: () => void;
   onEnterGym: () => void;
+  onOpenSanctumDoor: (doorId: DoorId) => void;
 }
 
 function OrbitalCrestSvg() {
@@ -111,6 +113,7 @@ export default function ThresholdCurtain({
   onPlayNow,
   onOpenStudy,
   onEnterGym,
+  onOpenSanctumDoor,
 }: ThresholdCurtainProps) {
   const heartLit = questProgress.dunked.heart;
   const handLit = questProgress.dunked.hand;
@@ -164,9 +167,57 @@ export default function ThresholdCurtain({
           </div>
         </section>
 
-        {/* BELOW CENTERPIECE: THE AUXILIARY BULKHEAD */}
-        <section className="aux-bulkhead-section" aria-label="The Auxiliary Bulkhead">
-          <div className="aux-bulkhead-label">The Auxiliary Bulkhead</div>
+        {/* BELOW CENTERPIECE: THE AUXILIARY BULKHEAD & THREE-ENGINE SANCTUM PORTALS */}
+        <section className="aux-bulkhead-section" aria-label="The Three-Engine Sanctum Portals and Auxiliary Bulkhead">
+          <div className="aux-bulkhead-label">Room C105 Docked Sanctum Portals · Three-Engine Gateway</div>
+          <div className="curtain-portals-row" role="group" aria-label="Three-Engine Sanctum Doorways">
+            <button
+              type="button"
+              className="curtain-portal-btn curtain-portal-heart"
+              onClick={() => onOpenSanctumDoor('heart')}
+            >
+              <SanctumDoorwaySvg
+                engine="heart"
+                cleared={questProgress.clearedChambers.heart}
+                className="curtain-portal-svg"
+              />
+              <span className="curtain-portal-meta">
+                <span className="curtain-portal-kicker">ENGINE I</span>
+                <span className="curtain-portal-name">HEART</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="curtain-portal-btn curtain-portal-hand"
+              onClick={() => onOpenSanctumDoor('hand')}
+            >
+              <SanctumDoorwaySvg
+                engine="hand"
+                cleared={questProgress.clearedChambers.hand}
+                className="curtain-portal-svg"
+              />
+              <span className="curtain-portal-meta">
+                <span className="curtain-portal-kicker">ENGINE II</span>
+                <span className="curtain-portal-name">HANDS</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="curtain-portal-btn curtain-portal-brain"
+              onClick={() => onOpenSanctumDoor('brain')}
+            >
+              <SanctumDoorwaySvg
+                engine="brain"
+                cleared={questProgress.clearedChambers.brain}
+                className="curtain-portal-svg"
+              />
+              <span className="curtain-portal-meta">
+                <span className="curtain-portal-kicker">ENGINE III</span>
+                <span className="curtain-portal-name">BRAIN</span>
+              </span>
+            </button>
+          </div>
+
           <div className="aux-bulkhead-card">
             <div className="aux-bulkhead-main">
               <button
@@ -195,7 +246,7 @@ export default function ThresholdCurtain({
                   <span className="engine-socket-sep" aria-hidden="true">·</span>
                   <span className={`engine-socket engine-socket-hand ${handLit ? 'engine-socket-hand-lit' : ''}`}>
                     <SanctumEngineIcon engine="hand" className="sanctum-socket-svg" />
-                    <span>Hand {questProgress.clearedChambers.hand ? '✓' : handLit ? '●' : '○'}</span>
+                    <span>Hands {questProgress.clearedChambers.hand ? '✓' : handLit ? '●' : '○'}</span>
                   </span>
                   <span className="engine-socket-sep" aria-hidden="true">·</span>
                   <span className={`engine-socket engine-socket-brain ${brainLit ? 'engine-socket-brain-lit' : ''}`}>
