@@ -61,6 +61,12 @@ interface Vertex {
   rad: number;
 }
 
+interface Crater {
+  ox: number;
+  oy: number;
+  r: number;
+}
+
 interface Asteroid {
   x: number;
   y: number;
@@ -72,6 +78,7 @@ interface Asteroid {
   text: string;
   correct: boolean;
   verts: Vertex[];
+  craters: Crater[];
   grindTimer: number;
   grindDir: number;
   grindCooldown: number;
@@ -106,6 +113,17 @@ interface Particle {
   size?: number;
 }
 
+interface VectorSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  size: number;
+}
+
 interface Floater {
   x: number;
   y: number;
@@ -120,6 +138,8 @@ interface Star {
   y: number;
   r: number;
   tw: number;
+  depth: number;
+  color: string;
 }
 
 interface GameSimState {
@@ -129,6 +149,7 @@ interface GameSimState {
   lasers: Laser[];
   shockwaves: Shockwave[];
   particles: Particle[];
+  sparks: VectorSpark[];
   floaters: Floater[];
   score: number;
   streak: number;
@@ -138,6 +159,7 @@ interface GameSimState {
   timeLeft: number;
   lastDisplaySec: number;
   shake: number;
+  corePulse: number;
   shieldTimer: number;
   coreGrindFlash: number;
   hitsThisCard: number;
@@ -146,6 +168,11 @@ interface GameSimState {
   bannerMsg: string;
   bannerColor: string;
   bannerTimer: number;
+  pointerPos: {
+    active: boolean;
+    x: number;
+    y: number;
+  };
   padCursor: {
     active: boolean;
     x: number;
@@ -268,6 +295,19 @@ function makeCraggyShape(points = 11): Vertex[] {
     verts.push({ ang, rad });
   }
   return verts;
+}
+
+function makeAsteroidCraters(): Crater[] {
+  // Uniform rocky surface craters placed near asteroid perimeter so center text stays crystal clear
+  return [0, 1, 2].map((i) => {
+    const ang = (i * Math.PI * 2) / 3 + Math.random() * 1.1;
+    const dist = 0.44 + Math.random() * 0.22;
+    return {
+      ox: Math.cos(ang) * dist,
+      oy: Math.sin(ang) * dist,
+      r: 0.11 + Math.random() * 0.08,
+    };
+  });
 }
 
 function calcUnevenGrindPenalty(totalGold: number): { penalty: number; pctLabel: string } {
@@ -506,6 +546,7 @@ function buildAsteroidsForCard(card: FlashcardData, excludeWrongTexts?: Set<stri
       text: item.text,
       correct: item.correct,
       verts: makeCraggyShape(11),
+      craters: makeAsteroidCraters(),
       grindTimer: 0,
       grindDir: orbitDir,
       grindCooldown: 0,
@@ -517,12 +558,17 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const nextCardTimeoutRef = useRef<number | null>(null);
   const starsRef = useRef<Star[]>(
-    Array.from({ length: 85 }, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: 0.8 + Math.random() * 1.8,
-      tw: Math.random() * 6,
-    }))
+    Array.from({ length: 110 }, (_, idx) => {
+      const palette = ['#e2e8f0', '#bae6fd', '#fef08a', '#cbd5e1', '#7dd3fc'];
+      return {
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.7 + Math.random() * 1.9,
+        tw: Math.random() * 6.28,
+        depth: 0.35 + (idx % 4) * 0.22,
+        color: palette[idx % palette.length],
+      };
+    })
   );
 
   const [mode, setMode] = useState<AppMode>(AppMode.GAME);
@@ -539,6 +585,9 @@ export default function App() {
   const [wrongHits, setWrongHits] = useState<number>(0);
   const [displaySeconds, setDisplaySeconds] = useState<number>(ROUND_DURATION);
   const [isWon, setIsWon] = useState<boolean>(false);
+  const [scorePopPulse, setScorePopPulse] = useState<boolean>(false);
+  const [coreHitRecoil, setCoreHitRecoil] = useState<boolean>(false);
+  const prevScoreRef = useRef<number>(0);
 
   // Study Flashcards UI state
   const [fcIndex, setFcIndex] = useState<number>(0);
@@ -598,6 +647,7 @@ export default function App() {
     lasers: [],
     shockwaves: [],
     particles: [],
+    sparks: [],
     floaters: [],
     score: 0,
     streak: 0,
@@ -607,6 +657,7 @@ export default function App() {
     timeLeft: ROUND_DURATION,
     lastDisplaySec: ROUND_DURATION,
     shake: 0,
+    corePulse: 0,
     shieldTimer: SHIELD_DURATION,
     coreGrindFlash: 0,
     hitsThisCard: 0,
@@ -615,6 +666,11 @@ export default function App() {
     bannerMsg: '',
     bannerColor: '#fde047',
     bannerTimer: 0,
+    pointerPos: {
+      active: false,
+      x: CX,
+      y: CY,
+    },
     padCursor: {
       active: false,
       x: CX + 220,
@@ -692,11 +748,13 @@ export default function App() {
       s.timeLeft = ROUND_DURATION;
       s.lastDisplaySec = ROUND_DURATION;
       s.shake = reason === 'hull_breach' ? 22 : 0;
+      s.corePulse = 0;
       s.shieldTimer = SHIELD_DURATION;
       s.coreGrindFlash = 0;
       s.lasers = [];
       s.shockwaves = [];
       s.particles = [];
+      s.sparks = [];
       s.floaters = [];
       s.bannerMsg =
         reason === 'hull_breach'
@@ -744,6 +802,32 @@ export default function App() {
           size: 28,
         });
       }
+
+      // Crisp procedural vector plasma sparks & rock debris streaks
+      const sparkPalette =
+        burstMode === 'scramble'
+          ? ['#94a3b8', '#cbd5e1', '#f87171']
+          : burstMode === 'cluster'
+            ? ['#fde047', '#fbbf24', '#4ade80', '#ffffff']
+            : burstMode === 'shockwave'
+              ? ['#38bdf8', '#94a3b8', '#fde047']
+              : ['#38bdf8', '#fde047', '#4ade80', '#e0f2fe'];
+      const sparkCount = burstMode === 'scramble' ? 14 : 24;
+      for (let i = 0; i < sparkCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 95 + Math.random() * 245;
+        const life = 0.32 + Math.random() * 0.36;
+        simRef.current.sparks.push({
+          x: ast.x + (Math.random() - 0.5) * 18,
+          y: ast.y + (Math.random() - 0.5) * 18,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          life,
+          maxLife: life,
+          color: sparkPalette[i % sparkPalette.length],
+          size: 2.2 + Math.random() * 2.8,
+        });
+      }
     },
     []
   );
@@ -768,6 +852,10 @@ export default function App() {
       const hit = s.asteroids[idx];
       if (hit.correct) {
         sfxLaserGood();
+        s.corePulse = 1.0;
+        s.shake = Math.max(s.shake, 5.5);
+        setCoreHitRecoil(true);
+        window.setTimeout(() => setCoreHitRecoil(false), 160);
         s.lasers.push({ x1: CX, y1: CY, x2: hit.x, y2: hit.y, color: '#38bdf8', life: 0.25 });
         s.shockwaves.push({ x: hit.x, y: hit.y, r: 20, maxR: 300, life: 0.45 });
         explodeAsteroid(hit, 'gold');
@@ -816,6 +904,7 @@ export default function App() {
 
         if (crushedTargets.length > 0) {
           sfxClusterBonus(crushedTargets.length);
+          s.shake = Math.max(s.shake, 9);
         }
 
         s.hitsThisCard++;
@@ -981,6 +1070,17 @@ export default function App() {
     const intervalId = window.setInterval(syncLive, 4000);
     return () => window.clearInterval(intervalId);
   }, [authReady, authUser, isWon]);
+
+  // Trigger crisp HUD pop pulse when player scores Gold
+  useEffect(() => {
+    if (score > prevScoreRef.current) {
+      setScorePopPulse(true);
+      const tId = window.setTimeout(() => setScorePopPulse(false), 180);
+      prevScoreRef.current = score;
+      return () => window.clearTimeout(tId);
+    }
+    prevScoreRef.current = score;
+  }, [score]);
 
   // Apply MODULE_CONFIG themeAccent CSS variable on mount
   useEffect(() => {
@@ -1154,6 +1254,7 @@ export default function App() {
       }
 
       if (s.shake > 0) s.shake = Math.max(0, s.shake - dt * 36);
+      if (s.corePulse > 0) s.corePulse = Math.max(0, s.corePulse - dt * 4.2);
       if (s.bannerTimer > 0) s.bannerTimer = Math.max(0, s.bannerTimer - dt);
       if (s.shieldTimer > 0 && !s.roundLocked && !s.isWon) {
         s.shieldTimer = Math.max(0, s.shieldTimer - dt);
@@ -1404,6 +1505,14 @@ export default function App() {
         p.y += p.vy * dt;
         return p.life > 0;
       });
+      s.sparks = s.sparks.filter((sp) => {
+        sp.life -= dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vx *= Math.pow(0.18, dt);
+        sp.vy *= Math.pow(0.18, dt);
+        return sp.life > 0;
+      });
       s.floaters = s.floaters.filter((f) => {
         f.timer -= dt;
         return f.timer > 0;
@@ -1424,21 +1533,82 @@ export default function App() {
       if (s.shake > 0) {
         ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake);
       }
-      ctx.clearRect(0, 0, W, H);
 
-      // Twinkling deep-space stars
-      for (const st of starsRef.current) {
-        ctx.fillStyle = `rgba(226, 232, 240, ${0.35 + 0.45 * Math.sin(t * 2 + st.tw)})`;
+      // Layered deep-space orbital nebula canvas backdrop
+      const spaceGrad = ctx.createRadialGradient(CX, CY, 48, CX, CY, W * 0.68);
+      spaceGrad.addColorStop(0, '#0d1b34');
+      spaceGrad.addColorStop(0.45, '#070f21');
+      spaceGrad.addColorStop(1, '#030610');
+      ctx.fillStyle = spaceGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Soft drifting atmospheric cosmic nebulae (sapphire upper-left + warm amber-gold lower-right)
+      const neb1 = ctx.createRadialGradient(
+        W * 0.22 + Math.sin(t * 0.14) * 24,
+        H * 0.24 + Math.cos(t * 0.11) * 16,
+        18,
+        W * 0.22,
+        H * 0.24,
+        360
+      );
+      neb1.addColorStop(0, 'rgba(14, 165, 233, 0.14)');
+      neb1.addColorStop(0.55, 'rgba(30, 58, 138, 0.08)');
+      neb1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = neb1;
+      ctx.fillRect(0, 0, W, H);
+
+      const neb2 = ctx.createRadialGradient(
+        W * 0.79 + Math.cos(t * 0.12) * 22,
+        H * 0.78 + Math.sin(t * 0.15) * 16,
+        14,
+        W * 0.79,
+        H * 0.78,
+        320
+      );
+      neb2.addColorStop(0, 'rgba(245, 158, 11, 0.11)');
+      neb2.addColorStop(0.55, 'rgba(120, 53, 15, 0.05)');
+      neb2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = neb2;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle orbital radar range rings for spatial orientation
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)';
+      ctx.lineWidth = 1;
+      [255, 390, 520].forEach((rad) => {
         ctx.beginPath();
-        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.arc(CX, CY, rad, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Multi-temperature parallax starfield
+      for (const st of starsRef.current) {
+        const sx = (st.x + t * 3.2 * st.depth) % W;
+        const alpha = 0.28 + 0.56 * (0.5 + 0.5 * Math.sin(t * 1.9 + st.tw));
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = st.color;
+        ctx.beginPath();
+        ctx.arc(sx, st.y, st.r, 0, Math.PI * 2);
         ctx.fill();
+        if (st.r > 2.1) {
+          ctx.strokeStyle = st.color;
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          ctx.moveTo(sx - st.r * 2.1, st.y);
+          ctx.lineTo(sx + st.r * 2.1, st.y);
+          ctx.moveTo(sx, st.y - st.r * 2.1);
+          ctx.lineTo(sx, st.y + st.r * 2.1);
+          ctx.stroke();
+        }
       }
+      ctx.globalAlpha = 1;
 
       // Subtle inward-contracting gravity rings showing low-level pull toward the center core
       for (let g = 0; g < 3; g++) {
         const phase = (t * 0.32 + g / 3) % 1;
         const gravR = CORE_R + 20 + (1 - phase) * 150;
-        const alpha = Math.sin(phase * Math.PI) * 0.13;
+        const alpha = Math.sin(phase * Math.PI) * 0.14;
         ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
         ctx.lineWidth = 1.5;
         ctx.setLineDash([6, 10]);
@@ -1544,37 +1714,97 @@ export default function App() {
         ctx.lineDashOffset = 0;
       }
 
-      // Lasers
+      // Multi-pass Glowing Plasma Lasers with Muzzle Flare & Impact Starburst
       for (const l of s.lasers) {
+        const lifeAlpha = Math.max(0, Math.min(1, l.life / 0.25));
+        const ang = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+        const mx = l.x1 + Math.cos(ang) * (CORE_R + 4);
+        const my = l.y1 + Math.sin(ang) * (CORE_R + 4);
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Outer luminous bloom
+        ctx.globalAlpha = lifeAlpha * 0.34;
         ctx.strokeStyle = l.color;
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 18;
         ctx.beginPath();
-        ctx.moveTo(l.x1, l.y1);
+        ctx.moveTo(mx, my);
         ctx.lineTo(l.x2, l.y2);
         ctx.stroke();
+
+        // Mid plasma beam
+        ctx.globalAlpha = lifeAlpha * 0.85;
+        ctx.strokeStyle = l.color;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+
+        // White-hot core beam
+        ctx.globalAlpha = lifeAlpha;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+
+        // Muzzle flare & target impact bloom
+        const flareR = 14 + (1 - lifeAlpha) * 14;
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = lifeAlpha * 0.9;
+        ctx.beginPath();
+        ctx.arc(mx, my, 8 * lifeAlpha, 0, Math.PI * 2);
+        ctx.arc(l.x2, l.y2, flareR * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      // Shockwaves
+      // Dual-ring Expanding Plasma Shockwaves
       for (const sw of s.shockwaves) {
-        ctx.strokeStyle = sw.color
-          ? `rgba(245, 158, 11, ${Math.min(1, sw.life * 2.5)})`
-          : `rgba(74, 222, 128, ${sw.life * 2})`;
-        ctx.lineWidth = 5;
+        const alpha = Math.max(0, Math.min(1, sw.life * 2.2));
+        const rgb = sw.color ? '245, 158, 11' : '56, 189, 248';
+        ctx.save();
+        ctx.strokeStyle = `rgba(${rgb}, ${(alpha * 0.35).toFixed(3)})`;
+        ctx.lineWidth = 11;
         ctx.beginPath();
         ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
         ctx.stroke();
+
+        ctx.strokeStyle = sw.color
+          ? `rgba(253, 224, 71, ${alpha.toFixed(3)})`
+          : `rgba(74, 222, 128, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r * 0.96, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // Asteroids (uniform appearance — never reveals right vs. wrong!)
+      // Determine active hovered asteroid (for crisp target lock-on reticle without revealing answers!)
+      const aimX = s.padCursor.active ? s.padCursor.x : s.pointerPos.x;
+      const aimY = s.padCursor.active ? s.padCursor.y : s.pointerPos.y;
+      const aimActive = (s.padCursor.active || s.pointerPos.active) && !s.roundLocked && !s.isWon;
+
+      // 3D-Shaded Cratered Asteroids (100% uniform appearance — never reveals right vs. wrong!)
       for (const a of s.asteroids) {
+        const isTargeted = aimActive && Math.hypot(aimX - a.x, aimY - a.y) <= a.r * 1.06;
+
         ctx.save();
         ctx.translate(a.x, a.y);
 
+        // Ambient floating depth shadow
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 6, 18, 0.52)';
+        ctx.beginPath();
+        ctx.ellipse(6, 10, a.r * 0.92, a.r * 0.88, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Shaded craggy rocky body + craters
         ctx.save();
         ctx.rotate(a.rot);
-        ctx.fillStyle = '#273244';
-        ctx.strokeStyle = a.grindTimer > 0 ? '#fbbf24' : '#94a3b8';
-        ctx.lineWidth = a.grindTimer > 0 ? 3.5 : 2.5;
         ctx.beginPath();
         a.verts.forEach((v, idx) => {
           const vx = Math.cos(v.ang) * a.r * v.rad;
@@ -1583,25 +1813,96 @@ export default function App() {
           else ctx.lineTo(vx, vy);
         });
         ctx.closePath();
+
+        // 3D directional space-rock lighting gradient
+        const rockGrad = ctx.createRadialGradient(-a.r * 0.34, -a.r * 0.34, a.r * 0.08, 0, 0, a.r * 1.15);
+        rockGrad.addColorStop(0, isTargeted ? '#4f627d' : '#43536b');
+        rockGrad.addColorStop(0.5, '#253145');
+        rockGrad.addColorStop(1, '#0e1624');
+        ctx.fillStyle = rockGrad;
         ctx.fill();
-        ctx.stroke();
+
+        // Clipped procedural surface craters & bevel highlight
+        ctx.save();
+        ctx.clip();
+        for (const cr of a.craters) {
+          const cxCr = cr.ox * a.r;
+          const cyCr = cr.oy * a.r;
+          const crR = cr.r * a.r;
+          ctx.fillStyle = 'rgba(11, 18, 32, 0.56)';
+          ctx.beginPath();
+          ctx.arc(cxCr, cyCr, crR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cxCr + 1, cyCr + 1, crR * 0.9, -Math.PI * 0.15, Math.PI * 0.85);
+          ctx.stroke();
+        }
         ctx.restore();
+
+        ctx.strokeStyle =
+          a.grindTimer > 0 ? '#fbbf24' : isTargeted ? '#38bdf8' : 'rgba(148, 163, 184, 0.78)';
+        ctx.lineWidth = a.grindTimer > 0 ? 3.8 : isTargeted ? 3.2 : 2.3;
+        if (isTargeted) {
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 14;
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
+
+        // Crisp tactical target lock-on brackets when hovering over an asteroid
+        if (isTargeted) {
+          const br = a.r + 7;
+          ctx.save();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.4;
+          for (let q = 0; q < 4; q++) {
+            const startA = q * (Math.PI / 2) + 0.25 + t * 0.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, br, startA, startA + 0.45);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Subtle dark readability lens behind text for WCAG contrast over craters
+        ctx.fillStyle = 'rgba(8, 13, 26, 0.62)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, a.r * 0.82, a.r * 0.58, 0, 0, Math.PI * 2);
+        ctx.fill();
 
         // Readable horizontal text plate inside the rock
         const fontSize = 13.5;
-        ctx.font = `800 ${fontSize}px system-ui, sans-serif`;
+        ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
         ctx.fillStyle = '#f8fafc';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const lines = wrapLines(ctx, a.text, a.r * 1.52);
-        const lh = fontSize * 1.22;
+        const lines = wrapLines(ctx, a.text, a.r * 1.48);
+        const lh = fontSize * 1.24;
         const startY = -((lines.length - 1) * lh) / 2;
         lines.forEach((ln, i) => {
-          ctx.strokeStyle = 'rgba(6, 9, 19, 0.9)';
-          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(4, 7, 16, 0.94)';
+          ctx.lineWidth = 3.8;
           ctx.strokeText(ln, 0, startY + i * lh);
           ctx.fillText(ln, 0, startY + i * lh);
         });
+        ctx.restore();
+      }
+
+      // Procedural Glowing Vector Spark Streaks
+      for (const sp of s.sparks) {
+        const a = Math.max(0, sp.life / sp.maxLife);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = sp.size;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sp.x, sp.y);
+        ctx.lineTo(sp.x - sp.vx * 0.045, sp.y - sp.vy * 0.045);
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -1621,7 +1922,7 @@ export default function App() {
           ctx.textAlign = 'center';
           ctx.fillText('💀💩', f.x, f.y);
           if (f.label) {
-            ctx.font = '900 22px system-ui, sans-serif';
+            ctx.font = '700 22px "Chakra Petch", system-ui, sans-serif';
             const textW = ctx.measureText(f.label).width;
             const textX = f.x - 14;
             const textY = f.y - 46;
@@ -1646,7 +1947,7 @@ export default function App() {
           ctx.globalAlpha = Math.min(1, f.timer * 1.5);
           if (f.label) {
             const fSize = 23 + step * 3;
-            ctx.font = `900 ${fSize}px system-ui, sans-serif`;
+            ctx.font = `700 ${fSize}px "Chakra Petch", system-ui, sans-serif`;
             ctx.textAlign = 'center';
             const textW = ctx.measureText(f.label).width;
             const textX = f.x - 15;
@@ -1661,7 +1962,7 @@ export default function App() {
             drawCanvasCoinPile(ctx, textX + textW / 2 + 19, textY - 8, 1.05 + step * 0.08);
 
             const tag = step > 0 ? `CLUSTER x${step + 1}!` : 'CRUSH BONUS!';
-            ctx.font = '900 13px system-ui, sans-serif';
+            ctx.font = '700 13px "Chakra Petch", system-ui, sans-serif';
             ctx.lineWidth = 4;
             ctx.strokeText(tag, f.x, textY - fSize * 0.85);
             ctx.fillStyle = '#4ade80';
@@ -1676,7 +1977,7 @@ export default function App() {
           ctx.textAlign = 'center';
           ctx.fillText('⚙️⚡', f.x, f.y - rise);
           if (f.label) {
-            ctx.font = '900 20px system-ui, sans-serif';
+            ctx.font = '700 20px "Chakra Petch", system-ui, sans-serif';
             const textW = ctx.measureText(f.label).width;
             const textX = f.x - 14;
             const textY = f.y - rise - 30;
@@ -1691,29 +1992,63 @@ export default function App() {
         }
       }
 
-      // Xbox crosshair if active
+      // Precision 4-bracket Xbox targeting crosshair if active
       if (s.padCursor.active) {
+        ctx.save();
+        ctx.translate(s.padCursor.x, s.padCursor.y);
         ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.arc(s.padCursor.x, s.padCursor.y, 18, 0, Math.PI * 2);
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-24, 0);
+        ctx.lineTo(-10, 0);
+        ctx.moveTo(10, 0);
+        ctx.lineTo(24, 0);
+        ctx.moveTo(0, -24);
+        ctx.lineTo(0, -10);
+        ctx.moveTo(0, 10);
+        ctx.lineTo(0, 24);
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
 
-      // Top feedback banner
+      // Subtle atmospheric edge vignette framing
+      const vig = ctx.createRadialGradient(CX, CY, H * 0.42, CX, CY, W * 0.65);
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(2, 5, 14, 0.48)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+
+      // Beveled glassmorphic top feedback banner
       if (s.bannerTimer > 0 && s.bannerMsg) {
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-        ctx.fillRect(CX - 340, 12, 680, 36);
+        const bAlpha = Math.min(1, s.bannerTimer * 2.5);
+        ctx.save();
+        ctx.globalAlpha = bAlpha;
+        ctx.fillStyle = 'rgba(11, 18, 34, 0.92)';
         ctx.strokeStyle = s.bannerColor;
         ctx.lineWidth = 2;
-        ctx.strokeRect(CX - 340, 12, 680, 36);
+        ctx.shadowColor = s.bannerColor;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(CX - 344, 12, 688, 38, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
         ctx.fillStyle = s.bannerColor;
-        ctx.font = '800 15.5px system-ui, sans-serif';
+        ctx.font = '700 15.5px "Plus Jakarta Sans", system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(s.bannerMsg, CX, 35, 656);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.bannerMsg, CX, 31, 660);
+        ctx.restore();
       }
 
-      // Final 15-second blinking red urgency frame on Canvas
+      // Final 15-second pulsing red urgency frame on Canvas
       if (!s.isWon && s.lastDisplaySec <= 15 && s.lastDisplaySec > 0) {
         const pulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 11.4));
         ctx.strokeStyle = `rgba(239, 68, 68, ${pulse.toFixed(3)})`;
@@ -1742,7 +2077,22 @@ export default function App() {
     const rect = canvas.getBoundingClientRect();
     const x = (e.clientX - rect.left) * (W / rect.width);
     const y = (e.clientY - rect.top) * (H / rect.height);
+    simRef.current.pointerPos = { active: true, x, y };
     fireAtPoint(x, y);
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (W / rect.width);
+    const y = (e.clientY - rect.top) * (H / rect.height);
+    simRef.current.pointerPos = { active: true, x, y };
+    simRef.current.padCursor.active = false;
+  };
+
+  const handleCanvasPointerLeave = () => {
+    simRef.current.pointerPos.active = false;
   };
 
   const handleRecordScoreSubmit = async (e: React.FormEvent) => {
@@ -1899,12 +2249,14 @@ export default function App() {
           </span>
         </div>
 
-        <div className="pill">
+        <div className={`pill hud-score-pill ${scorePopPulse ? 'hud-score-pop' : ''}`}>
           <GoldCoinPilesIcon className="coin-pile-icon" /> Gold:{' '}
           <span id="score-ui" className="gold">
             {score}
           </span>{' '}
-          | 🔥 <span id="streak-ui" className="gold">{streak}</span> | ✅{' '}
+          <span className="hud-sep" aria-hidden="true">·</span> 🔥{' '}
+          <span id="streak-ui" className="gold">{streak}</span>{' '}
+          <span className="hud-sep" aria-hidden="true">·</span> ✅{' '}
           <span id="cleared-ui" className="cyan">
             {clearedCount}
           </span>
@@ -1980,12 +2332,14 @@ export default function App() {
             width={W}
             height={H}
             onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handleCanvasPointerMove}
+            onPointerLeave={handleCanvasPointerLeave}
           />
-          <div id="center-core">
+          <div id="center-core" className={coreHitRecoil ? 'core-recoil' : ''}>
             <div id="core-svg">{currentCard.renderSvg()}</div>
             <div id="core-term">{currentCard.word}</div>
             <div id="core-pron">
-              {currentCard.pron} • {currentCard.syllables}
+              {currentCard.pron} · {currentCard.syllables}
             </div>
             <div id="core-targets">Blast 2 Correct Asteroids: {hitsThisCard} / 2</div>
           </div>
@@ -1997,7 +2351,11 @@ export default function App() {
         <div className="study-pause-banner">
           ⏸ Clock Frozen at <strong>{formattedClock}</strong> — Study the cards for the right answers, then flip back to Asteroid Blaster to resume!
         </div>
-        <div id="flashcard-box" onClick={() => setFcFlipped((prev) => !prev)}>
+        <div
+          id="flashcard-box"
+          className={fcFlipped ? 'fc-is-back' : 'fc-is-front'}
+          onClick={() => setFcFlipped((prev) => !prev)}
+        >
           <div id="fc-side-badge">
             {fcFlipped ? 'BACK • DEFINITION & EXAMPLES' : 'FRONT • TAP CARD TO FLIP'}
           </div>
