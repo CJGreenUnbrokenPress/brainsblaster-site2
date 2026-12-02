@@ -705,6 +705,14 @@ export default function App() {
     loadGymQuestProgress()
   );
 
+  useEffect(() => {
+    const handleMasterBypass = () => {
+      setQuestProgress(loadGymQuestProgress());
+    };
+    window.addEventListener('unbroken:masterBypassUnlocked', handleMasterBypass);
+    return () => window.removeEventListener('unbroken:masterBypassUnlocked', handleMasterBypass);
+  }, []);
+
   const [showFieldClue, setShowFieldClue] = useState<boolean>(false);
   const [showRoundClue, setShowRoundClue] = useState<boolean>(false);
 

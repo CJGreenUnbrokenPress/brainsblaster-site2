@@ -4,6 +4,7 @@ declare global {
   interface Window {
     __UNBROKEN_FORTUNE_PARLOR__?: boolean;
     openBrassSeerWaystation?: () => void;
+    openCarnivalMidway?: (startBooth?: number, from?: string) => void;
   }
 }
 
@@ -382,11 +383,22 @@ type SavedFortunesMap = Record<string, FortuneSlip>;
     const qs = new URLSearchParams(window.location.search);
     const upShards = qs.get('up_shards');
     const shardParam = upShards ? `&up_shards=${encodeURIComponent(upShards)}` : '';
+    let bypassParam = '';
+    try {
+      const bpRaw = JSON.parse(localStorage.getItem('unbroken_midway_master_bypasses_v1') || '{}');
+      const bpKeys = bpRaw && typeof bpRaw === 'object' ? Object.keys(bpRaw) : [];
+      if (bpKeys.length) {
+        bypassParam = `&up_bypass=${encodeURIComponent(bpKeys.join(','))}`;
+      }
+    } catch {
+      // Ignore storage read issues
+    }
+    const extraParams = `${shardParam}${bypassParam}`;
     const ring = [
-      { key: 'unbrokenpress', name: 'Unbroken Sanctum Outer Vault', url: `https://unbrokenpress.com/?room=waystation${shardParam}` },
-      { key: 'brainsblaster', name: 'Station C105 Maintenance Deck', url: `https://brainsblaster.com/?room=waystation${shardParam}` },
-      { key: 'evocrush', name: 'Biolab Sub-Basement Corridor', url: `https://evocrush.com/?room=waystation${shardParam}` },
-      { key: 'living-arch', name: 'Under-Arch Boiler Catwalk', url: `https://living-arch.com/?room=waystation${shardParam}` },
+      { key: 'unbrokenpress', name: 'Unbroken Sanctum Outer Vault', url: `https://unbrokenpress.com/?room=waystation${extraParams}` },
+      { key: 'brainsblaster', name: 'Station C105 Maintenance Deck', url: `https://brainsblaster.com/?room=waystation${extraParams}` },
+      { key: 'evocrush', name: 'Biolab Sub-Basement Corridor', url: `https://evocrush.com/?room=waystation${extraParams}` },
+      { key: 'living-arch', name: 'Under-Arch Boiler Catwalk', url: `https://living-arch.com/?room=waystation${extraParams}` },
     ];
     // On preview/localhost builds of brainsblaster.com, treat current site as brainsblaster so both exits bridge to OTHER domains
     const effectiveHost = ring.some((item) => host.includes(item.key)) ? host : 'brainsblaster.com';
@@ -424,6 +436,23 @@ type SavedFortunesMap = Record<string, FortuneSlip>;
       padding: 8px 14px; cursor: pointer; font-family: system-ui, sans-serif; font-size: 0.85rem;
     }
     .up-parlor-close:hover { border-color: #fbbf24; color: #fbbf24; }
+    .up-parlor-topbar-actions {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .up-parlor-midway-btn {
+      background: linear-gradient(180deg, #581c87 0%, #3b0764 100%);
+      color: #fef08a; border: 1.5px solid #fbbf24; border-radius: 999px 999px 8px 8px;
+      padding: 8px 15px; cursor: pointer; font-family: system-ui, sans-serif;
+      font-size: 0.82rem; font-weight: 700; letter-spacing: 0.03em;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), inset 0 0 12px rgba(192, 132, 252, 0.25);
+      transition: transform 0.14s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+    .up-parlor-midway-btn:hover,
+    .up-parlor-midway-btn:focus-visible {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 0 26px rgba(251, 191, 36, 0.6), inset 0 0 16px rgba(216, 180, 254, 0.4);
+    }
     .up-parlor-grid {
       display: grid; grid-template-columns: 195px 1fr 195px; gap: 18px; align-items: stretch;
     }
@@ -622,7 +651,10 @@ type SavedFortunesMap = Record<string, FortuneSlip>;
           <h2 class="up-parlor-title">The Brass Seer’s Waystation</h2>
           <div class="up-parlor-sub">Hidden Under-Arch Penny Arcade • Cross-Domain Decoy Junction (1 Fortune Issued Per Area)</div>
         </div>
-        <button type="button" class="up-parlor-close" id="upParlorClose">← Step Back to Current Realm</button>
+        <div class="up-parlor-topbar-actions">
+          <button type="button" class="up-parlor-midway-btn" id="upParlorToMidway">🎪 Enter the 6-Booth Rigged Midway →</button>
+          <button type="button" class="up-parlor-close" id="upParlorClose">← Step Back to Current Realm</button>
+        </div>
       </div>
 
       <div class="up-parlor-grid">
@@ -900,6 +932,12 @@ type SavedFortunesMap = Record<string, FortuneSlip>;
   }
 
   backdrop.querySelector('#upParlorClose')?.addEventListener('click', closeParlor);
+  backdrop.querySelector('#upParlorToMidway')?.addEventListener('click', () => {
+    closeParlor();
+    if (window.openCarnivalMidway) {
+      window.openCarnivalMidway(1, 'Zorvak’s Fortune Parlor');
+    }
+  });
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) closeParlor();
   });
@@ -950,7 +988,7 @@ type SavedFortunesMap = Record<string, FortuneSlip>;
     ensureDiscoverableDecoyDoor();
     const decoys = document.querySelectorAll<HTMLElement>('.sanctum-decoy-door, [data-decoy-door]');
     decoys.forEach((el) => {
-      if (el.dataset.parlorBound) return;
+      if (el.dataset.parlorBound || el.classList.contains('sanctum-decoy-shaft')) return;
       el.dataset.parlorBound = '1';
       el.addEventListener('click', (e) => {
         e.preventDefault();

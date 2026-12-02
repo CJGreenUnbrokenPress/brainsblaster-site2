@@ -43,6 +43,15 @@ export default function ThreeDoorsHub({ activeDoorId, onActiveDoorChange }: Thre
     }
   }, [activeDoorId]);
 
+  // Sync live unlocked state if a 1-in-10,000 Carnival Midway Master Key bypass fires
+  useEffect(() => {
+    const handleBypassSync = () => {
+      setUnlockedDoors(loadUnlockedDoors());
+    };
+    window.addEventListener('unbroken:masterBypassUnlocked', handleBypassSync);
+    return () => window.removeEventListener('unbroken:masterBypassUnlocked', handleBypassSync);
+  }, []);
+
   // Focus key phrase input when opening a locked door
   useEffect(() => {
     if (activeDoor && !unlockedDoors[activeDoor.id] && inputRef.current) {
