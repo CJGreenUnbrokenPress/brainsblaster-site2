@@ -2717,6 +2717,7 @@ export default function App() {
 
   return (
     <>
+      <div className="bb-viewport-shell">
       <div id="topbar">
         <div id="hud-brand-badge" className="hud-brand-badge">
           <span className="hud-series-logo">{MODULE_CONFIG.seriesTitle}</span>
@@ -3000,6 +3001,105 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      <footer id="copyright-footer">
+        <span className="copyright-footer-text">
+          Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
+        </span>
+        <div className="footer-action-cluster">
+          <button
+            type="button"
+            id="footer-sanctum-dock-btn"
+            className="footer-gym-trigger footer-sanctum-trigger ui-inline-btn"
+            onClick={() => {
+              setShowFieldClue(false);
+              setShowHighScores(false);
+              setShowStartScreen(false);
+              setShowSanctumDock(true);
+            }}
+          >
+            <PortalGatewayIcon className="ui-svg-icon-sm icon-portal" />
+            <span>Three-Engine Sanctum Portals</span>
+          </button>
+          <button
+            type="button"
+            id="footer-gym-quest-btn"
+            className="footer-gym-trigger ui-inline-btn"
+            onClick={() => {
+              setShowFieldClue(false);
+              setShowHighScores(false);
+              setShowStartScreen(false);
+              setShowGymQuest(true);
+            }}
+          >
+            <KeyBulkheadIcon />
+            <span>Room C105 After-Hours Gym</span>
+          </button>
+          <a href="#unbroken-book-bridge" className="footer-books-link">
+            Room C105 Books ↓
+          </a>
+        </div>
+      </footer>
+      </div>
+
+      {/* WAVE 1 — CONTEXTUAL BELOW-THE-FOLD BOOK BRIDGE */}
+      <section
+        id="unbroken-book-bridge"
+        className="up-book-bridge"
+        aria-label="Unbroken Press Room C105 Book Bridge"
+      >
+        <div className="up-book-bridge-inner">
+          <div className="up-book-bridge-copy">
+            <div className="up-book-bridge-eyebrow">
+              <span className="up-book-bridge-seam" aria-hidden="true" />
+              <span>Unbroken Press • Room C105 Book Bridge</span>
+            </div>
+            <h2 className="up-book-bridge-title">
+              Unbroken Learning <span>2-in-1 Arizona Science Flip-Books</span> &amp;{' '}
+              <span>Hey Clanker?</span>
+            </h2>
+            <p className="up-book-bridge-credit">
+              <em>Built in Room C105 by C.J. Green &amp; Sandra Green</em> — classroom-tested
+              genetics, evolution, and STEM story companions crafted for students, teachers, and
+              curious families.
+            </p>
+          </div>
+
+          <div className="up-book-bridge-cards">
+            <div className="up-book-spotlight">
+              <span className="up-book-spotlight-tag">Classroom Flip-Books</span>
+              <div className="up-book-spotlight-name">
+                Unbroken Learning 2-in-1 Arizona Science Flip-Books
+              </div>
+              <div className="up-book-spotlight-desc">
+                Dual-sided Room C105 field guides pairing crisp visual genetics &amp; standards-aligned
+                mastery.
+              </div>
+            </div>
+            <div className="up-book-spotlight">
+              <span className="up-book-spotlight-tag">Unbroken Press Story</span>
+              <div className="up-book-spotlight-name">Hey Clanker?</div>
+              <div className="up-book-spotlight-desc">
+                Witty sci-fi humor and human-hearted critical thinking straight from Mr. Green&apos;s
+                Room C105 lab.
+              </div>
+            </div>
+          </div>
+
+          <div className="up-book-bridge-cta-wrap">
+            <a
+              href="https://unbrokenpress.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="up-book-bridge-cta"
+            >
+              <span>Explore Unbroken Press</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <span className="up-book-bridge-domain">unbrokenpress.com</span>
+          </div>
+        </div>
+      </section>
 
       {/* PART A — THE THRESHOLD CURTAIN (ZERO-FRICTION CLASSROOM LAUNCH + DOCKED SANCTUM PORTALS) */}
       {showStartScreen && !showHighScores && !showGymQuest && !showSanctumDock && (
@@ -3378,42 +3478,6 @@ export default function App() {
           )}
         </div>
       </div>
-
-      <footer id="copyright-footer">
-        <span className="copyright-footer-text">
-          Mr. Green&apos;s Brain Blaster™ | © 2026 Unbroken Press LLC. All rights reserved.
-        </span>
-        <div className="footer-action-cluster">
-          <button
-            type="button"
-            id="footer-sanctum-dock-btn"
-            className="footer-gym-trigger footer-sanctum-trigger ui-inline-btn"
-            onClick={() => {
-              setShowFieldClue(false);
-              setShowHighScores(false);
-              setShowStartScreen(false);
-              setShowSanctumDock(true);
-            }}
-          >
-            <PortalGatewayIcon className="ui-svg-icon-sm icon-portal" />
-            <span>Three-Engine Sanctum Portals</span>
-          </button>
-          <button
-            type="button"
-            id="footer-gym-quest-btn"
-            className="footer-gym-trigger ui-inline-btn"
-            onClick={() => {
-              setShowFieldClue(false);
-              setShowHighScores(false);
-              setShowStartScreen(false);
-              setShowGymQuest(true);
-            }}
-          >
-            <KeyBulkheadIcon />
-            <span>Room C105 After-Hours Gym</span>
-          </button>
-        </div>
-      </footer>
     </>
   );
 }

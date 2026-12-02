@@ -37,11 +37,20 @@
 }
 
 html,
-body,
+body {
+  margin: 0;
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  background: #050812;
+}
+
 #root {
   margin: 0;
   width: 100%;
-  height: 100dvh;
+  min-height: 100dvh;
   font-family: var(--font-body);
   background:
     radial-gradient(ellipse 75% 55% at 20% 10%, rgba(14, 165, 233, 0.14), transparent 62%),
@@ -51,9 +60,20 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
-  overflow: hidden;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.bb-viewport-shell {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 #topbar {
@@ -5874,6 +5894,234 @@ canvas {
     animation: none !important;
   }
 }
+
+/* ============================================================================
+   WAVE 1 — BELOW-THE-FOLD OBSIDIAN & KINTSUGI-GOLD BOOK BRIDGE
+   Strictly below the 100dvh classroom play viewport; never crowds the canvas
+   ============================================================================ */
+.footer-books-link {
+  pointer-events: auto;
+  text-decoration: none;
+  padding: 3px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  background: rgba(11, 13, 19, 0.85);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  transition: transform 120ms var(--ease-snappy), border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.footer-books-link:hover,
+.footer-books-link:focus-visible {
+  transform: translateY(-1px);
+  border-color: #fbbf24;
+  background: rgba(120, 53, 15, 0.42);
+  color: #fffbeb;
+  outline: none;
+}
+
+.up-book-bridge {
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  background:
+    radial-gradient(ellipse 65% 80% at 15% 0%, rgba(217, 119, 6, 0.14), transparent 62%),
+    radial-gradient(ellipse 55% 70% at 88% 100%, rgba(251, 191, 36, 0.1), transparent 64%),
+    linear-gradient(180deg, #07090f 0%, #0b0e17 52%, #06080e 100%);
+  border-top: 1.5px solid rgba(217, 119, 6, 0.55);
+  box-shadow: inset 0 1px 0 rgba(253, 224, 71, 0.22);
+  padding: 34px 20px 84px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.up-book-bridge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, 78%);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #f59e0b 28%, #fde047 50%, #f59e0b 72%, transparent);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.up-book-bridge-inner {
+  width: min(1140px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+  background:
+    linear-gradient(135deg, rgba(22, 25, 37, 0.92) 0%, rgba(11, 13, 19, 0.96) 100%);
+  border: 1.5px solid rgba(217, 119, 6, 0.42);
+  border-radius: 16px;
+  padding: 24px 26px;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(254, 243, 199, 0.1);
+}
+
+.up-book-bridge-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fbbf24;
+  margin-bottom: 8px;
+}
+
+.up-book-bridge-seam {
+  display: inline-block;
+  width: 22px;
+  height: 2px;
+  background: linear-gradient(90deg, #b45309, #fde047);
+  border-radius: 2px;
+}
+
+.up-book-bridge-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.22rem, 2.2vw, 1.62rem);
+  font-weight: 700;
+  line-height: 1.22;
+  color: #fef3c7;
+  letter-spacing: 0.02em;
+}
+
+.up-book-bridge-title span {
+  color: #fbbf24;
+}
+
+.up-book-bridge-credit {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.up-book-bridge-credit em {
+  color: #fde68a;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.up-book-bridge-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.up-book-spotlight {
+  background: rgba(11, 15, 25, 0.9);
+  border: 1px solid rgba(217, 119, 6, 0.34);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.up-book-spotlight-tag {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #f59e0b;
+}
+
+.up-book-spotlight-name {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.up-book-spotlight-desc {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+.up-book-bridge-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.up-book-bridge-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #1c0a00;
+  border: 1.5px solid #fef08a;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 140ms var(--ease-snappy), filter 140ms ease, box-shadow 160ms ease;
+}
+
+.up-book-bridge-cta:hover,
+.up-book-bridge-cta:focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+  box-shadow: 0 12px 28px rgba(251, 191, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  outline: none;
+}
+
+.up-book-bridge-domain {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #94a3b8;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 980px) {
+  .up-book-bridge-inner {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .up-book-bridge-cta-wrap {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .up-book-bridge {
+    padding: 26px 14px 92px;
+  }
+
+  .up-book-bridge-inner {
+    padding: 18px 16px;
+  }
+
+  .up-book-bridge-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 
 
