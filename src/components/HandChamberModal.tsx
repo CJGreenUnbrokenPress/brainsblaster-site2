@@ -30,6 +30,7 @@ interface HandChamberModalProps {
   onToggleMuted: () => void;
   onProgressChange: (next: GymQuestProgress) => void;
   onReturnToHallway: () => void;
+  onAdvanceToBarnyard: (params?: { portPsi: number; centerPsi: number; starboardPsi: number }) => void;
 }
 
 type HandView = 'shop' | 'detour' | 'cage' | 'reliquary';
@@ -1164,6 +1165,7 @@ export default function HandChamberModal({
   onToggleMuted,
   onProgressChange,
   onReturnToHallway,
+  onAdvanceToBarnyard,
 }: HandChamberModalProps) {
   const [view, setView] = useState<HandView>('shop');
 
@@ -1242,25 +1244,8 @@ export default function HandChamberModal({
   const handleEnterHatch = async (hatch: 'port' | 'center' | 'starboard') => {
     if (mintingShard) return;
     if (hatch === 'center' && isManifoldAligned) {
-      setMintingShard(true);
-      try {
-        const shardToken =
-          questProgress.handShard ?? (await mintHandShardToken(portPsi, centerPsi, starboardPsi));
-        const nextProgress: GymQuestProgress = {
-          ...questProgress,
-          clearedChambers: {
-            ...questProgress.clearedChambers,
-            hand: true,
-          },
-          handShard: shardToken,
-        };
-        saveGymQuestProgress(nextProgress);
-        onProgressChange(nextProgress);
-        sfxHandShardMint();
-        setView('reliquary');
-      } finally {
-        setMintingShard(false);
-      }
+      sfxHatchTransition(true);
+      onAdvanceToBarnyard({ portPsi, centerPsi, starboardPsi });
       return;
     }
 
@@ -1340,6 +1325,15 @@ export default function HandChamberModal({
           </div>
 
           <div className="heart-topbar-actions">
+            {(questProgress.handShard || questProgress.clearedChambers.hand) && (
+              <button
+                type="button"
+                className="gym-tool-btn ui-inline-btn"
+                onClick={() => onAdvanceToBarnyard({ portPsi: 45, centerPsi: 30, starboardPsi: 45 })}
+              >
+                Replay Barnyard Layer
+              </button>
+            )}
             {questProgress.handShard && view !== 'reliquary' && (
               <button
                 type="button"
@@ -1557,7 +1551,7 @@ export default function HandChamberModal({
                             </span>
                             <span className="parlor-door-status">
                               {isManifoldAligned
-                                ? '45 / 30 / 45 PSI (120 PSI • 0° Drift) — Step through to mint Hand Shard I'
+                                ? '45 / 30 / 45 PSI (120 PSI • 0° Drift) — Step through to Layer 2: Barnyard Parlour'
                                 : `Current rig: ${portPsi} / ${centerPsi} / ${starboardPsi} PSI — Step through to test hatch`}
                             </span>
                           </div>
@@ -1776,6 +1770,15 @@ export default function HandChamberModal({
                     onClick={onReturnToHallway}
                   >
                     ↩ Return to 3-Door Hallway
+                  </button>
+                  <button
+                    type="button"
+                    className="reliquary-btn-secondary"
+                    onClick={() =>
+                      onAdvanceToBarnyard({ portPsi: 45, centerPsi: 30, starboardPsi: 45 })
+                    }
+                  >
+                    Replay Barnyard Layer
                   </button>
                   <a
                     href={EVOCRUSH_URL}

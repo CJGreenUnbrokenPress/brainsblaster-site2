@@ -28,6 +28,7 @@ import {
 import HeartChamberModal from './HeartChamberModal';
 import HandChamberModal from './HandChamberModal';
 import BrainChamberModal from './BrainChamberModal';
+import BarnyardParlourModal from './BarnyardParlourModal';
 
 interface AfterHoursGymModalProps {
   questProgress: GymQuestProgress;
@@ -317,6 +318,17 @@ export default function AfterHoursGymModal({
   const [brainChamberOpen, setBrainChamberOpen] = useState<boolean>(false);
   const brainChamberOpenRef = useRef<boolean>(false);
   brainChamberOpenRef.current = brainChamberOpen;
+  const [barnyardEngine, setBarnyardEngine] = useState<EngineSphereId | null>(null);
+  const barnyardEngineRef = useRef<EngineSphereId | null>(null);
+  barnyardEngineRef.current = barnyardEngine;
+  const [barnyardHeartParams, setBarnyardHeartParams] = useState<
+    { solvedPods: number[]; dialBpm: number } | undefined
+  >(undefined);
+  const [barnyardHandParams, setBarnyardHandParams] = useState<
+    { portPsi: number; centerPsi: number; starboardPsi: number } | undefined
+  >(undefined);
+  const isSubRoomActive =
+    heartChamberOpen || handChamberOpen || brainChamberOpen || barnyardEngine !== null;
   const [shardInput, setShardInput] = useState<string>('');
   const [shardStatus, setShardStatus] = useState<'idle' | 'verified' | 'invalid'>('idle');
   const shardInputRef = useRef<HTMLInputElement | null>(null);
@@ -357,14 +369,14 @@ export default function AfterHoursGymModal({
     crtNoiseSeed: 0,
   });
 
-  // Start procedural parlor piano + 52 Hz boiler heartbeat on mount; pause while inside Heart/Hand/Brain Chamber
+  // Start procedural parlor piano + 52 Hz boiler heartbeat on mount; pause while inside any Layer 1 Chamber or Layer 2 Barnyard Parlour
   useEffect(() => {
-    if (heartChamberOpen || handChamberOpen || brainChamberOpen) {
+    if (isSubRoomActive) {
       stopGymSoundscape();
     } else {
       startGymSoundscape(muted);
     }
-  }, [heartChamberOpen, handChamberOpen, brainChamberOpen]);
+  }, [isSubRoomActive]);
 
   useEffect(() => {
     return () => {
@@ -465,21 +477,43 @@ export default function AfterHoursGymModal({
       setAirlockDoorId(null);
       setHandChamberOpen(false);
       setBrainChamberOpen(false);
+      setBarnyardEngine(null);
       setHeartChamberOpen(true);
     } else if (doorId === 'hand') {
       setAirlockDoorId(null);
       setHeartChamberOpen(false);
       setBrainChamberOpen(false);
+      setBarnyardEngine(null);
       setHandChamberOpen(true);
     } else if (doorId === 'brain') {
       setAirlockDoorId(null);
       setHeartChamberOpen(false);
       setHandChamberOpen(false);
+      setBarnyardEngine(null);
       setBrainChamberOpen(true);
     } else {
       setAirlockDoorId(doorId);
     }
   }, []);
+
+  const enterBarnyardLayer = useCallback(
+    (
+      engine: EngineSphereId,
+      opts?: {
+        heartParams?: { solvedPods: number[]; dialBpm: number };
+        handParams?: { portPsi: number; centerPsi: number; starboardPsi: number };
+      }
+    ) => {
+      setAirlockDoorId(null);
+      setHeartChamberOpen(false);
+      setHandChamberOpen(false);
+      setBrainChamberOpen(false);
+      setBarnyardHeartParams(opts?.heartParams);
+      setBarnyardHandParams(opts?.handParams);
+      setBarnyardEngine(engine);
+    },
+    []
+  );
 
   const tryManualAction = useCallback(() => {
     const s = simRef.current;
@@ -487,7 +521,8 @@ export default function AfterHoursGymModal({
       airlockDoorIdRef.current ||
       heartChamberOpenRef.current ||
       handChamberOpenRef.current ||
-      brainChamberOpenRef.current
+      brainChamberOpenRef.current ||
+      barnyardEngineRef.current !== null
     )
       return;
 
@@ -552,7 +587,13 @@ export default function AfterHoursGymModal({
   // Keyboard listeners for WASD, Arrow Keys, Space, E, Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (heartChamberOpenRef.current || handChamberOpenRef.current || brainChamberOpenRef.current) return;
+      if (
+        heartChamberOpenRef.current ||
+        handChamberOpenRef.current ||
+        brainChamberOpenRef.current ||
+        barnyardEngineRef.current !== null
+      )
+        return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -695,8 +736,9 @@ export default function AfterHoursGymModal({
     simRef.current.dragTarget.active = false;
   };
 
-  // Main 60fps 2D Physics & Gymnasium Canvas Loop
+  // Main 60fps 2D Physics & Gymnasium Canvas Loop — strictly cancelled when a Layer 1 Chamber or Layer 2 Barnyard Parlour is active!
   useEffect(() => {
+    if (isSubRoomActive) return;
     let rafId = 0;
     let last = performance.now();
 
@@ -1972,7 +2014,7 @@ export default function AfterHoursGymModal({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [launchCarriedBall, onProgressChange, showToast, spawnBurst, updateCarryingHud]);
+  }, [isSubRoomActive, launchCarriedBall, onProgressChange, showToast, spawnBurst, updateCarryingHud]);
 
   const activeAirlockDoor: HallwayDoorMeta | null = airlockDoorId
     ? HALLWAY_DOORS.find((d) => d.id === airlockDoorId) ?? null
@@ -2034,18 +2076,39 @@ export default function AfterHoursGymModal({
                 <span className="gym-heart-cleared-badge">
                   <SanctumEngineIcon engine="heart" className="sanctum-hud-svg" />
                   <span>Heart Door: CLEARED</span>
+                  <button
+                    type="button"
+                    className="gym-replay-barnyard-btn"
+                    onClick={() => enterBarnyardLayer('heart')}
+                  >
+                    Replay Barnyard Layer
+                  </button>
                 </span>
               )}
               {questProgress.clearedChambers.hand && (
                 <span className="gym-hand-cleared-badge">
                   <SanctumEngineIcon engine="hand" className="sanctum-hud-svg" />
                   <span>Hand Door: CLEARED</span>
+                  <button
+                    type="button"
+                    className="gym-replay-barnyard-btn"
+                    onClick={() => enterBarnyardLayer('hand')}
+                  >
+                    Replay Barnyard Layer
+                  </button>
                 </span>
               )}
               {questProgress.clearedChambers.brain && (
                 <span className="gym-brain-cleared-badge">
                   <SanctumEngineIcon engine="brain" className="sanctum-hud-svg" />
                   <span>Brain Door: CLEARED</span>
+                  <button
+                    type="button"
+                    className="gym-replay-barnyard-btn"
+                    onClick={() => enterBarnyardLayer('brain')}
+                  >
+                    Replay Barnyard Layer
+                  </button>
                 </span>
               )}
               {questProgress.clearedChambers.heart &&
@@ -2235,6 +2298,9 @@ export default function AfterHoursGymModal({
           onToggleMuted={() => setMuted((prev) => !prev)}
           onProgressChange={onProgressChange}
           onReturnToHallway={() => setHeartChamberOpen(false)}
+          onAdvanceToBarnyard={(heartParams) =>
+            enterBarnyardLayer('heart', { heartParams })
+          }
         />
       )}
       {/* DOOR 2 — HAND CHAMBER I ("THE BOILER-LINE THRUSTER RIG & BREAKROOM CUP TOSS") */}
@@ -2247,6 +2313,9 @@ export default function AfterHoursGymModal({
           onToggleMuted={() => setMuted((prev) => !prev)}
           onProgressChange={onProgressChange}
           onReturnToHallway={() => setHandChamberOpen(false)}
+          onAdvanceToBarnyard={(handParams) =>
+            enterBarnyardLayer('hand', { handParams })
+          }
         />
       )}
       {/* DOOR 3 — BRAIN CHAMBER I ("THE WAVE-9 TELEMETRY OBSERVATORY & PUNNETT ARRAY") */}
@@ -2259,6 +2328,22 @@ export default function AfterHoursGymModal({
           onToggleMuted={() => setMuted((prev) => !prev)}
           onProgressChange={onProgressChange}
           onReturnToHallway={() => setBrainChamberOpen(false)}
+          onAdvanceToBarnyard={() => enterBarnyardLayer('brain')}
+        />
+      )}
+      {/* LAYER 2 — "THE PULL-STRING BARNYARD PARLOUR" (CLASSIC 'THE COW SAYS MOO' WHEEL) */}
+      {barnyardEngine !== null && (
+        <BarnyardParlourModal
+          activeEngine={barnyardEngine}
+          questProgress={questProgress}
+          calmLights={calmLights}
+          muted={muted}
+          heartMintParams={barnyardHeartParams}
+          handMintParams={barnyardHandParams}
+          onToggleCalmLights={() => setCalmLights((prev) => !prev)}
+          onToggleMuted={() => setMuted((prev) => !prev)}
+          onProgressChange={onProgressChange}
+          onReturnToHallway={() => setBarnyardEngine(null)}
         />
       )}
     </div>

@@ -18,7 +18,7 @@ interface BypassRecord {
 type BypassMap = Partial<Record<MidwayEngineId, BypassRecord>>;
 
 interface MazeDoorDef {
-  type: 'booth' | 'crossA' | 'crossB' | 'parlor';
+  type: 'booth' | 'crossA' | 'crossB' | 'sanctum';
   target?: number;
   style: 'rift' | 'shaft';
   name: string;
@@ -40,7 +40,6 @@ declare global {
   interface Window {
     __UNBROKEN_CARNIVAL_MIDWAY__?: boolean;
     openCarnivalMidway?: (startBooth?: number, from?: string) => void;
-    openBrassSeerWaystation?: () => void;
   }
 }
 
@@ -224,7 +223,7 @@ declare global {
       doors: [
         { type: 'booth', target: 3, style: 'shaft', name: 'Left Passage: Soda-Bottle Ring Toss' },
         { type: 'booth', target: 5, style: 'rift', name: 'Center Passage: Lead Milk-Bottle Stack' },
-        { type: 'parlor', style: 'shaft', name: 'Right Passage: Zorvak’s Fortune Parlor' },
+        { type: 'sanctum', style: 'shaft', name: 'Right Passage: Master Sanctum Machine' },
       ],
     },
     3: {
@@ -266,7 +265,7 @@ declare global {
       doors: [
         { type: 'booth', target: 5, style: 'shaft', name: 'Left Passage: Lead Milk-Bottle Stack' },
         { type: 'booth', target: 1, style: 'rift', name: 'Center Passage: Blunt-Tip Balloon Bust' },
-        { type: 'parlor', style: 'rift', name: 'Right Passage: Zorvak’s Fortune Parlor' },
+        { type: 'sanctum', style: 'rift', name: 'Right Passage: Master Sanctum Machine' },
       ],
     },
     5: {
@@ -460,7 +459,7 @@ declare global {
           <h2 class="up-midway-h2" id="upMidwayTitle"></h2>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="up-midway-exitbtn" id="upToParlorBtn">🔮 Zorvak’s Parlor</button>
+          <a class="up-midway-exitbtn" id="upToSanctumLink" href="https://unbrokenpress.com/#sanctum" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;">🏛️ Master Sanctum Machine →</a>
           <button type="button" class="up-midway-exitbtn" id="upMidwayClose">← Leave Midway</button>
         </div>
       </div>
@@ -678,8 +677,24 @@ declare global {
     doorsEl.innerHTML = '';
     booth.doors.forEach((d, idx) => {
       const slotNames = ['Door I', 'Door II', 'Door III'];
-      if (d.type === 'crossA' || d.type === 'crossB') {
-        const dest = d.type === 'crossA' ? crossA : crossB;
+      if (d.type === 'crossA' || d.type === 'crossB' || d.type === 'sanctum') {
+        const dest =
+          d.type === 'sanctum'
+            ? {
+                url: (() => {
+                  const carry = new URLSearchParams();
+                  const bypasses = Object.keys(loadBypasses());
+                  if (bypasses.length) carry.set('up_bypass', bypasses.join(','));
+                  const existingShards = new URLSearchParams(window.location.search).get('up_shards');
+                  if (existingShards) carry.set('up_shards', existingShards);
+                  const q = carry.toString();
+                  return `https://unbrokenpress.com/${q ? '?' + q : ''}#sanctum`;
+                })(),
+                label: 'Unbroken Press Grand Sanctum',
+              }
+            : d.type === 'crossA'
+              ? crossA
+              : crossB;
         const a = document.createElement('a');
         a.className = `up-maze-door ${d.style}`;
         a.href = dest.url;
@@ -693,16 +708,22 @@ declare global {
         btn.className = `up-maze-door ${d.style}`;
         btn.innerHTML = `<span class="up-maze-door-tag">${slotNames[idx]} • Maze Tunnel</span><span class="up-maze-door-name">${d.name} →</span>`;
         btn.addEventListener('click', () => {
-          if (d.type === 'parlor' && window.openBrassSeerWaystation) {
-            modal.classList.remove('open');
-            window.openBrassSeerWaystation();
-          } else {
-            renderBooth(d.target || 1, booth.title);
-          }
+          renderBooth(d.target || 1, booth.title);
         });
         doorsEl.appendChild(btn);
       }
     });
+
+    const sanctumTopLink = modal.querySelector('#upToSanctumLink') as HTMLAnchorElement | null;
+    if (sanctumTopLink) {
+      const carry = new URLSearchParams();
+      const bypasses = Object.keys(loadBypasses());
+      if (bypasses.length) carry.set('up_bypass', bypasses.join(','));
+      const existingShards = new URLSearchParams(window.location.search).get('up_shards');
+      if (existingShards) carry.set('up_shards', existingShards);
+      const q = carry.toString();
+      sanctumTopLink.href = `https://unbrokenpress.com/${q ? '?' + q : ''}#sanctum`;
+    }
 
     drawBoothScene('idle');
   }
@@ -762,10 +783,6 @@ declare global {
   }
 
   modal.querySelector('#upMidwayClose')?.addEventListener('click', () => modal.classList.remove('open'));
-  modal.querySelector('#upToParlorBtn')?.addEventListener('click', () => {
-    modal.classList.remove('open');
-    if (window.openBrassSeerWaystation) window.openBrassSeerWaystation();
-  });
   modal.addEventListener('click', (e) => {
     if (e.target === modal) modal.classList.remove('open');
   });

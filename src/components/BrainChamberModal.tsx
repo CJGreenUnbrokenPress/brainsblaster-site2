@@ -29,6 +29,7 @@ interface BrainChamberModalProps {
   onToggleMuted: () => void;
   onProgressChange: (next: GymQuestProgress) => void;
   onReturnToHallway: () => void;
+  onAdvanceToBarnyard: () => void;
 }
 
 type BrainView = 'observatory' | 'detour' | 'closet' | 'reliquary';
@@ -1250,6 +1251,7 @@ export default function BrainChamberModal({
   onToggleMuted,
   onProgressChange,
   onReturnToHallway,
+  onAdvanceToBarnyard,
 }: BrainChamberModalProps) {
   const alreadyHasShard = Boolean(questProgress.brainShard);
   const [view, setView] = useState<BrainView>('observatory');
@@ -1322,27 +1324,10 @@ export default function BrainChamberModal({
   const handleObservatoryBulkheadDoor = async (doorChoice: 'left' | 'center' | 'right') => {
     if (minting) return;
 
-    // Only the Central Harmonic Electric-Cobalt Synapse-Crown Door clears when Dial A = 3:1 AND Dial B = 12
+    // Only the Central Harmonic Electric-Cobalt Synapse-Crown Door advances to Layer 2 Barnyard Parlour when Dial A = 3:1 AND Dial B = 12
     if (doorChoice === 'center' && isTelemetryAligned) {
-      setMinting(true);
-      try {
-        const shard = questProgress.brainShard || (await mintBrainShardToken(31, 12));
-        const nextProgress: GymQuestProgress = {
-          ...questProgress,
-          clearedChambers: {
-            ...questProgress.clearedChambers,
-            brain: true,
-          },
-          brainShard: shard,
-        };
-        saveGymQuestProgress(nextProgress);
-        onProgressChange(nextProgress);
-        setMintedShard(shard);
-        sfxBrainShardMint();
-        setView('reliquary');
-      } finally {
-        setMinting(false);
-      }
+      sfxBrainDoorTransition(true);
+      onAdvanceToBarnyard();
       return;
     }
 
@@ -1422,6 +1407,15 @@ export default function BrainChamberModal({
           </div>
 
           <div className="chamber-controls">
+            {(mintedShard || questProgress.clearedChambers.brain) && (
+              <button
+                type="button"
+                className="gym-tool-btn ui-inline-btn"
+                onClick={onAdvanceToBarnyard}
+              >
+                Replay Barnyard Layer
+              </button>
+            )}
             {mintedShard && view !== 'reliquary' && (
               <button
                 type="button"
@@ -1759,7 +1753,7 @@ export default function BrainChamberModal({
                           <span className="parlor-door-name">Harmonic Electric-Cobalt Door</span>
                           <span className="parlor-door-status">
                             {isTelemetryAligned
-                              ? 'Telemetry aligned! Step through to mint Brain Shard I.'
+                              ? 'Telemetry aligned! Step through to Layer 2: Pull-String Barnyard Parlour.'
                               : 'Synapse seal awaiting calibrated Punnett & Study Deck telemetry.'}
                           </span>
                         </div>
@@ -1971,6 +1965,13 @@ export default function BrainChamberModal({
                     onClick={onReturnToHallway}
                   >
                     Return to 3-Door Hallway
+                  </button>
+                  <button
+                    type="button"
+                    className="reliquary-btn-secondary"
+                    onClick={onAdvanceToBarnyard}
+                  >
+                    Replay Barnyard Layer
                   </button>
                   <a
                     href={EVOCRUSH_URL}

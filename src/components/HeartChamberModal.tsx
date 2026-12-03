@@ -30,6 +30,7 @@ interface HeartChamberModalProps {
   onToggleMuted: () => void;
   onProgressChange: (next: GymQuestProgress) => void;
   onReturnToHallway: () => void;
+  onAdvanceToBarnyard: (params?: { solvedPods: number[]; dialBpm: number }) => void;
 }
 
 type ChamberView = 'triage' | 'detour' | 'locker' | 'reliquary';
@@ -696,6 +697,7 @@ export default function HeartChamberModal({
   onToggleMuted,
   onProgressChange,
   onReturnToHallway,
+  onAdvanceToBarnyard,
 }: HeartChamberModalProps) {
   const [view, setView] = useState<ChamberView>('triage');
 
@@ -831,26 +833,9 @@ export default function HeartChamberModal({
   const handleEnterParlorDoor = async (doorChoice: 'left' | 'center' | 'right') => {
     if (mintingShard) return;
     if (doorChoice === 'center' && isTrueHarmonicConfig) {
-      setMintingShard(true);
-      try {
-        const sortedPods = [...selectedPods].sort((a, b) => a - b);
-        const shardToken =
-          questProgress.heartShard ?? (await mintHeartShardToken(sortedPods, dialBpm));
-        const nextProgress: GymQuestProgress = {
-          ...questProgress,
-          clearedChambers: {
-            ...questProgress.clearedChambers,
-            heart: true,
-          },
-          heartShard: shardToken,
-        };
-        saveGymQuestProgress(nextProgress);
-        onProgressChange(nextProgress);
-        sfxShardMint();
-        setView('reliquary');
-      } finally {
-        setMintingShard(false);
-      }
+      const sortedPods = [...selectedPods].sort((a, b) => a - b);
+      sfxDoorTransition(true);
+      onAdvanceToBarnyard({ solvedPods: sortedPods, dialBpm });
       return;
     }
 
@@ -925,6 +910,15 @@ export default function HeartChamberModal({
           </div>
 
           <div className="heart-topbar-actions">
+            {(questProgress.heartShard || questProgress.clearedChambers.heart) && (
+              <button
+                type="button"
+                className="gym-tool-btn ui-inline-btn"
+                onClick={() => onAdvanceToBarnyard({ solvedPods: [2, 4, 5], dialBpm: 64 })}
+              >
+                Replay Barnyard Layer
+              </button>
+            )}
             {questProgress.heartShard && view !== 'reliquary' && (
               <button
                 type="button"
@@ -1346,7 +1340,7 @@ export default function HeartChamberModal({
                             </span>
                             <span className="parlor-door-status">
                               {isTrueHarmonicConfig
-                                ? 'Pods 2 + 4 + 5 locked at 64 BPM — Step through to mint Heart Shard I'
+                                ? 'Pods 2 + 4 + 5 locked at 64 BPM — Step through to Layer 2: Barnyard Parlour'
                                 : `Current feed: ${selectedPods.length}/3 pods @ ${dialBpm} BPM — Step through to test route`}
                             </span>
                           </div>
@@ -1565,6 +1559,13 @@ export default function HeartChamberModal({
                     onClick={onReturnToHallway}
                   >
                     ↩ Return to 3-Door Hallway
+                  </button>
+                  <button
+                    type="button"
+                    className="reliquary-btn-secondary"
+                    onClick={() => onAdvanceToBarnyard({ solvedPods: [2, 4, 5], dialBpm: 64 })}
+                  >
+                    Replay Barnyard Layer
                   </button>
                   <a
                     href={EVOCRUSH_URL}
