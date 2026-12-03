@@ -50,6 +50,44 @@ declare global {
 
   const BYPASS_STORAGE_KEY = 'unbroken_midway_master_bypasses_v1';
 
+  // Clear any orphaned localStorage or URL auto-open triggers from removed local fortune modals
+  (function clearOrphanedLocalModalTriggers() {
+    try {
+      const legacyPrefixes = [
+        'unbroken_brass_seer',
+        'unbroken_fortune',
+        'unbroken_waystation',
+        'up_fortune',
+      ];
+      for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+        const key = localStorage.key(i);
+        if (key && legacyPrefixes.some((prefix) => key.startsWith(prefix))) {
+          localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+
+    try {
+      const url = new URL(window.location.href);
+      let urlChanged = false;
+      if (url.searchParams.get('room') === 'waystation') {
+        url.searchParams.delete('room');
+        urlChanged = true;
+      }
+      if (url.hash === '#waystation') {
+        url.hash = '';
+        urlChanged = true;
+      }
+      if (urlChanged) {
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Ignore history API errors
+    }
+  })();
+
   // Cryptographically unbiased 1-in-10,000 roll (returns true ONLY when roll === 7777 out of 0..9999)
   function rollOneInTenThousand(): boolean {
     if (window.crypto && window.crypto.getRandomValues) {
@@ -223,7 +261,7 @@ declare global {
       doors: [
         { type: 'booth', target: 3, style: 'shaft', name: 'Left Passage: Soda-Bottle Ring Toss' },
         { type: 'booth', target: 5, style: 'rift', name: 'Center Passage: Lead Milk-Bottle Stack' },
-        { type: 'sanctum', style: 'shaft', name: 'Right Passage: Master Sanctum Machine' },
+        { type: 'sanctum', style: 'shaft', name: 'Right Passage: Visit the Sanctum Fortune Seer' },
       ],
     },
     3: {
@@ -265,7 +303,7 @@ declare global {
       doors: [
         { type: 'booth', target: 5, style: 'shaft', name: 'Left Passage: Lead Milk-Bottle Stack' },
         { type: 'booth', target: 1, style: 'rift', name: 'Center Passage: Blunt-Tip Balloon Bust' },
-        { type: 'sanctum', style: 'rift', name: 'Right Passage: Master Sanctum Machine' },
+        { type: 'sanctum', style: 'rift', name: 'Right Passage: Visit the Sanctum Fortune Seer' },
       ],
     },
     5: {
@@ -459,7 +497,7 @@ declare global {
           <h2 class="up-midway-h2" id="upMidwayTitle"></h2>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a class="up-midway-exitbtn" id="upToSanctumLink" href="https://unbrokenpress.com/#sanctum" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;">🏛️ Master Sanctum Machine →</a>
+          <a class="up-midway-exitbtn" id="upToSanctumLink" href="https://unbrokenpress.com/#sanctum" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;">Visit the Sanctum Fortune Seer →</a>
           <button type="button" class="up-midway-exitbtn" id="upMidwayClose">← Leave Midway</button>
         </div>
       </div>
@@ -690,7 +728,7 @@ declare global {
                   const q = carry.toString();
                   return `https://unbrokenpress.com/${q ? '?' + q : ''}#sanctum`;
                 })(),
-                label: 'Unbroken Press Grand Sanctum',
+                label: 'Visit the Sanctum Fortune Seer',
               }
             : d.type === 'crossA'
               ? crossA
@@ -800,7 +838,7 @@ declare global {
       '.sanctum-decoy-shaft, [data-midway-door]'
     );
     shaftDoors.forEach((el) => {
-      if (el.dataset.midwayBound) return;
+      if (el.dataset.midwayBound || el.closest('.barnyard-overlay')) return;
       el.dataset.midwayBound = '1';
       el.addEventListener('click', (e) => {
         e.preventDefault();
