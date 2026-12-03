@@ -29,6 +29,8 @@ import HeartChamberModal from './HeartChamberModal';
 import HandChamberModal from './HandChamberModal';
 import BrainChamberModal from './BrainChamberModal';
 import BarnyardParlourModal from './BarnyardParlourModal';
+import { drawVintageCrtIntoContext } from './VintageBroadcastTV';
+import { VintageCrtTvIcon } from './GameIcons';
 
 interface AfterHoursGymModalProps {
   questProgress: GymQuestProgress;
@@ -117,8 +119,10 @@ interface GymSim {
   dunked: Record<EngineSphereId, boolean>;
   hoveredProp: 'duck' | 'pennant' | 'crate' | null;
   hoveredDoor: EngineSphereId | null;
+  hoveredTv: boolean;
   nearDoor: EngineSphereId | null;
   crtNoiseSeed: number;
+  manualVHoldStartSec: number | null;
 }
 
 const SOLID_COLORS: Record<
@@ -153,6 +157,8 @@ const PROP_RECTS = {
   crate: { x: 34, y: 92, w: 162, h: 66 },
   duck: { x: 208, y: 96, w: 68, h: 62 },
 };
+
+const BLEACHER_TV_RECT = { x: 866, y: 4, w: 222, h: 158 };
 
 const HALLWAY_DOOR_RECTS: Record<EngineSphereId, { x: number; y: number; w: number; h: number }> = {
   heart: { x: 334, y: 24, w: 132, h: 136 },
@@ -365,8 +371,10 @@ export default function AfterHoursGymModal({
     dunked: { ...questProgress.dunked },
     hoveredProp: null,
     hoveredDoor: null,
+    hoveredTv: false,
     nearDoor: null,
     crtNoiseSeed: 0,
+    manualVHoldStartSec: null,
   });
 
   // Start procedural parlor piano + 52 Hz boiler heartbeat on mount; pause while inside any Layer 1 Chamber or Layer 2 Barnyard Parlour
@@ -678,6 +686,11 @@ export default function AfterHoursGymModal({
       showToast(EASTER_EGG_PROPS.crate.message, 5200);
       return;
     }
+    if (hitRect(x, y, BLEACHER_TV_RECT)) {
+      s.manualVHoldStartSec = performance.now() / 1000;
+      showToast('Fine-Tuning V-Hold — SMPTE Color Bars syncing Room C105 Riverboat broadcast.', 3600);
+      return;
+    }
 
     // 2. Clickable Three Hallway Doors once the north gym wall has slid open
     if (s.hallwayUnlocked && s.wallOpenProgress > 0.65) {
@@ -730,6 +743,9 @@ export default function AfterHoursGymModal({
       }
     }
     s.hoveredDoor = hoveredDoor;
+    s.hoveredTv = hitRect(x, y, BLEACHER_TV_RECT);
+    e.currentTarget.style.cursor =
+      hoveredProp || hoveredDoor || s.hoveredTv ? 'pointer' : 'default';
   };
 
   const handleCanvasPointerUp = () => {
@@ -1147,144 +1163,20 @@ export default function AfterHoursGymModal({
     };
 
     const drawRetroCrtTv = (ctx: CanvasRenderingContext2D, t: number, calm: boolean) => {
-      const tx = 878;
-      const ty = 18;
-      const tw = 190;
-      const th = 132;
-
-      ctx.save();
-      // Rabbit-ear antennas
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(tx + 82, ty + 2);
-      ctx.lineTo(tx + 54, ty - 14);
-      ctx.moveTo(tx + 108, ty + 2);
-      ctx.lineTo(tx + 138, ty - 13);
-      ctx.stroke();
-
-      // Dusty vintage TV casing
-      ctx.fillStyle = '#292524';
-      ctx.strokeStyle = '#57534e';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, th, 12);
-      ctx.fill();
-      ctx.stroke();
-
-      // Right-hand rotary tuning dials
-      ctx.fillStyle = '#78716c';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 16, ty + 34, 7, 0, Math.PI * 2);
-      ctx.arc(tx + tw - 16, ty + 56, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#44403c';
-      for (let i = 0; i < 5; i++) {
-        ctx.fillRect(tx + tw - 24, ty + 76 + i * 7, 16, 3);
-      }
-
-      // B&W CRT glass screen viewport
-      const sx = tx + 11;
-      const sy = ty + 11;
-      const sw = 142;
-      const sh = 110;
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 10);
-      ctx.clip();
-
-      // Vintage monochrome silver-grey backdrop
-      const bg = ctx.createRadialGradient(sx + sw * 0.5, sy + sh * 0.48, 8, sx + sw * 0.5, sy + sh * 0.5, sw * 0.72);
-      bg.addColorStop(0, '#e5e7eb');
-      bg.addColorStop(0.75, '#9ca3af');
-      bg.addColorStop(1, '#374151');
-      ctx.fillStyle = bg;
-      ctx.fillRect(sx, sy, sw, sh);
-
-      // Smooth 1928-1929 public-domain style B&W rubber-hose cartoon loop (steamboat wheel + dancing skeleton)
-      const beat = calm ? 0 : t * 3.1; // Gentle smooth bounce, zero flashing
-      const bounce = Math.abs(Math.sin(beat)) * 6;
-
-      // Floor horizon line
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy + 88);
-      ctx.lineTo(sx + sw, sy + 88);
-      ctx.stroke();
-
-      // Spinning Steamboat Captain's Wheel on right side of CRT
-      const wx = sx + 106;
-      const wy = sy + 64 - bounce * 0.35;
-      ctx.save();
-      ctx.translate(wx, wy);
-      ctx.rotate(calm ? 0.4 : Math.sin(t * 1.4) * 0.9);
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 17, 0, Math.PI * 2);
-      ctx.stroke();
-      for (let i = 0; i < 6; i++) {
-        const a = (i * Math.PI) / 3;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(a) * 22, Math.sin(a) * 22);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Dancing 1929 pie-eyed skeleton silhouette on left side of CRT
-      const kx = sx + 48 + Math.sin(beat * 0.5) * 6;
-      const ky = sy + 54 - bounce;
-      ctx.strokeStyle = '#09090b';
-      ctx.fillStyle = '#09090b';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      // Skull
-      ctx.beginPath();
-      ctx.arc(kx, ky - 20, 10, 0, Math.PI * 2);
-      ctx.fill();
-      // Classic pie-cut white eyes
-      ctx.fillStyle = '#f3f4f6';
-      ctx.beginPath();
-      ctx.arc(kx - 3.5, ky - 21, 2.5, 0, Math.PI * 2);
-      ctx.arc(kx + 3.5, ky - 21, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-      // Spine & rib lines
-      ctx.beginPath();
-      ctx.moveTo(kx, ky - 10);
-      ctx.lineTo(kx, ky + 14);
-      ctx.moveTo(kx - 7, ky - 3);
-      ctx.lineTo(kx + 7, ky - 3);
-      ctx.moveTo(kx - 6, ky + 4);
-      ctx.lineTo(kx + 6, ky + 4);
-      // Rubber-hose waving arms
-      const armWave = Math.sin(beat) * 11;
-      ctx.moveTo(kx, ky - 6);
-      ctx.quadraticCurveTo(kx - 14, ky - 10 + armWave, kx - 20, ky - 2 - armWave);
-      ctx.moveTo(kx, ky - 6);
-      ctx.quadraticCurveTo(kx + 14, ky - 10 - armWave, kx + 21, ky - 4 + armWave);
-      // High-stepping legs
-      const legKick = Math.sin(beat) * 9;
-      ctx.moveTo(kx, ky + 14);
-      ctx.lineTo(kx - 9, ky + 32 - Math.max(0, legKick));
-      ctx.moveTo(kx, ky + 14);
-      ctx.lineTo(kx + 9, ky + 32 - Math.max(0, -legKick));
-      ctx.stroke();
-
-      // Subtle CRT scanlines & faint film grain (no flicker)
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-      for (let y = sy; y < sy + sh; y += 3) {
-        ctx.fillRect(sx, y, sw, 1);
-      }
-      ctx.restore();
-
-      // "1929 B&W" tiny bezel plate
-      ctx.fillStyle = '#a8a29e';
-      ctx.font = '800 8.5px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('CRT • 1929 LOOP', tx + 82, ty + th - 2.5);
-      ctx.restore();
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      drawVintageCrtIntoContext(ctx, {
+        x: BLEACHER_TV_RECT.x,
+        y: BLEACHER_TV_RECT.y,
+        w: BLEACHER_TV_RECT.w,
+        h: BLEACHER_TV_RECT.h,
+        t,
+        channel: 'gym_riverboat',
+        calmLights: calm || reducedMotion,
+        manualVHoldStartSec: simRef.current.manualVHoldStartSec,
+        hovered: simRef.current.hoveredTv,
+      });
     };
 
     const drawEasterEggProps = (ctx: CanvasRenderingContext2D, hovered: 'duck' | 'pennant' | 'crate' | null) => {
@@ -2120,6 +2012,18 @@ export default function AfterHoursGymModal({
           </div>
 
           <div className="gym-toolbar-actions">
+            <button
+              type="button"
+              className="gym-tool-btn ui-inline-btn"
+              onClick={() => {
+                simRef.current.manualVHoldStartSec = performance.now() / 1000;
+                showToast('Fine-Tuning V-Hold — SMPTE Color Bars syncing Room C105 Riverboat broadcast.', 3600);
+              }}
+              title="Fine-Tune Bleacher TV V-Hold"
+            >
+              <VintageCrtTvIcon className="ui-svg-icon-sm icon-vintage-tv" />
+              <span>V-Hold</span>
+            </button>
             <button
               type="button"
               className={`gym-tool-btn ${calmLights ? 'gym-tool-active' : ''}`}

@@ -20,6 +20,7 @@ import {
   stopBrainChamberAudio,
 } from '../utils/brainChamberAudio';
 import { SanctumDecoyIcon, SanctumDecoyVariant, SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
+import VintageBroadcastTV from './VintageBroadcastTV';
 
 interface BrainChamberModalProps {
   questProgress: GymQuestProgress;
@@ -387,160 +388,23 @@ function ObservatoryAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
       ctx.fillRect(58, -10, 8, 19);
       ctx.restore();
 
-      // Desk-Mounted B&W CRT TV (right corner): 1902 "A Trip to the Moon" & 1928 "Plane Crazy" vignette
-      const tx = w - 216;
-      const ty = 14;
-      const tw = 194;
-      const th = 148;
+      // Metallic observatory desk shelf on right staging the docked VintageBroadcastTV
       ctx.save();
-      // Vintage metallic-slate observatory monitor casing
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, th, 11);
-      ctx.fill();
-      ctx.stroke();
-
-      // Right-hand rotary knobs & speaker louvres
-      ctx.fillStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 16, ty + 34, 6.5, 0, Math.PI * 2);
-      ctx.arc(tx + tw - 16, ty + 56, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#475569';
-      for (let i = 0; i < 6; i++) {
-        ctx.fillRect(tx + tw - 24, ty + 76 + i * 7, 16, 3);
-      }
-
-      // B&W CRT Glass Viewport
-      const sx = tx + 11;
-      const sy = ty + 11;
-      const sw = 146;
-      const sh = 114;
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 8);
-      ctx.clip();
-
-      const crtBg = ctx.createRadialGradient(
-        sx + sw * 0.5,
-        sy + sh * 0.5,
-        10,
-        sx + sw * 0.5,
-        sy + sh * 0.5,
-        sw * 0.72
-      );
-      crtBg.addColorStop(0, '#f3f4f6');
-      crtBg.addColorStop(0.7, '#9ca3af');
-      crtBg.addColorStop(1, '#1f2937');
-      ctx.fillStyle = crtBg;
-      ctx.fillRect(sx, sy, sw, sh);
-
-      // 1902 "A Trip to the Moon" stylized cratered Man-in-the-Moon (upper right of CRT)
-      const moonX = sx + 108;
-      const moonY = sy + 36;
-      ctx.fillStyle = '#e5e7eb';
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(moonX, moonY, 22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Craters & silent-film face expression
-      ctx.fillStyle = '#9ca3af';
-      ctx.beginPath();
-      ctx.arc(moonX - 10, moonY - 9, 4.5, 0, Math.PI * 2);
-      ctx.arc(moonX + 11, moonY + 10, 3.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#111827';
-      ctx.beginPath();
-      ctx.arc(moonX - 6, moonY - 3, 2.3, 0, Math.PI * 2);
-      ctx.arc(moonX + 5, moonY - 3, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(moonX - 1, moonY + 5, 6, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
-
-      // Tiny silent-film brass telescope silhouette on lower-left hill aiming toward the Moon
-      ctx.fillStyle = '#111827';
-      ctx.beginPath();
-      ctx.moveTo(sx, sy + sh);
-      ctx.quadraticCurveTo(sx + 44, sy + sh - 28, sx + 92, sy + sh);
-      ctx.fill();
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(sx + 26, sy + sh - 12);
-      ctx.lineTo(sx + 54, sy + sh - 32);
-      ctx.stroke();
-
-      // 1928 "Plane Crazy"-inspired vintage biplane gliding smoothly across clouds
-      const planeX = calmLights ? sx + 58 : sx + ((t * 28) % (sw + 46)) - 22;
-      const planeY = sy + 64 + (calmLights ? 0 : Math.sin(t * 2.2) * 6);
-      // Puff clouds
-      ctx.fillStyle = 'rgba(249, 250, 251, 0.85)';
-      [
-        { cx: sx + 34, cy: sy + 30, r: 9 },
-        { cx: sx + 44, cy: sy + 28, r: 11 },
-        { cx: sx + 55, cy: sy + 31, r: 8 },
-      ].forEach((cl) => {
-        ctx.beginPath();
-        ctx.arc(cl.cx, cl.cy, cl.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Biplane silhouette
-      ctx.save();
-      ctx.translate(planeX, planeY);
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(-14, -3, 26, 6); // Fuselage
-      ctx.fillRect(-16, -9, 6, 9); // Tail fin
-      ctx.fillRect(-4, -12, 16, 3); // Upper wing
-      ctx.fillRect(-4, 4, 16, 3); // Lower wing
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(2, -10);
-      ctx.lineTo(2, 5);
-      ctx.moveTo(8, -10);
-      ctx.lineTo(8, 5);
-      ctx.stroke();
-      // Spinning propeller line (gentle vertical bar)
-      ctx.beginPath();
-      ctx.moveTo(14, -7);
-      ctx.lineTo(14, 7);
-      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(w - 252, h - 18, 240, 18);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.fillRect(w - 252, h - 18, 240, 2);
       ctx.restore();
 
-      // CRT Scanlines & soft film grain dots
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-      for (let y = sy; y < sy + sh; y += 3) {
-        ctx.fillRect(sx, y, sw, 1);
-      }
       if (!calmLights) {
-        ctx.fillStyle = 'rgba(17, 24, 39, 0.16)';
-        for (let g = 0; g < 16; g++) {
-          const gx = sx + ((Math.floor(t * 17) * 37 + g * 53) % sw);
-          const gy = sy + ((Math.floor(t * 11) * 29 + g * 41) % sh);
-          ctx.fillRect(gx, gy, 2, 2);
-        }
+        rafId = window.requestAnimationFrame(render);
       }
-      ctx.restore();
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '800 8.5px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('1902 MOON • 1928 BIPLANE CRT', tx + 84, ty + th - 6);
-      ctx.restore();
-
-      rafId = window.requestAnimationFrame(render);
     };
 
-    rafId = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(rafId);
+    render(performance.now());
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [calmLights]);
 
   return (
@@ -549,7 +413,7 @@ function ObservatoryAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
       width={1080}
       height={176}
       className="chamber-atmosphere-canvas"
-      aria-label="Wave-9 Telemetry Observatory dome with electric cobalt star-lattice circuits and vintage B&W telescope and biplane CRT"
+      aria-label="Wave-9 Telemetry Observatory dome with electric cobalt star-lattice circuits and brass observatory telescope silhouette"
     />
   );
 }
@@ -638,92 +502,21 @@ function DarkroomDetourCanvas({ calmLights, isCloset }: { calmLights: boolean; i
       ctx.fillText(isCloset ? 'TELESCOPE LENS CLOSET' : 'THE OBSERVATORY DARKROOM ALLEY', 70, 67);
       ctx.restore();
 
-      // Snowy B&W Security CRT Monitor (right side) displaying gently swinging vintage star-chart pendulums
-      const tx = w - 252;
-      const ty = 14;
-      const tw = 228;
-      const th = 152;
-      ctx.save();
-      ctx.fillStyle = '#1e293b';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, th, 10);
-      ctx.fill();
-      ctx.stroke();
+      // Darkroom bench ledge on right staging the docked VintageBroadcastTV
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(w - 274, h - 22, 260, 22);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillRect(w - 274, h - 22, 260, 2);
 
-      const sx = tx + 12;
-      const sy = ty + 12;
-      const sw = tw - 24;
-      const sh = th - 36;
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 7);
-      ctx.clip();
-
-      // Monochrome snowy security monitor base
-      ctx.fillStyle = '#18181b';
-      ctx.fillRect(sx, sy, sw, sh);
-
-      // Subtle star-chart rings
-      ctx.strokeStyle = 'rgba(228, 228, 231, 0.28)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(sx + sw * 0.5, sy + sh * 0.54, 44, 0, Math.PI * 2);
-      ctx.arc(sx + sw * 0.5, sy + sh * 0.54, 24, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Gently swinging vintage star-chart pendulum (< 0.55 Hz)
-      const pendAngle = calmLights ? 0.25 : Math.sin(t * Math.PI * 2 * 0.42) * 0.55;
-      const px = sx + sw * 0.5;
-      const py = sy + 12;
-      const bobX = px + Math.sin(pendAngle) * 76;
-      const bobY = py + Math.cos(pendAngle) * 76;
-
-      ctx.strokeStyle = '#e4e4e7';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(bobX, bobY);
-      ctx.stroke();
-
-      ctx.fillStyle = '#f4f4f5';
-      ctx.beginPath();
-      ctx.arc(bobX, bobY, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#27272a';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(bobX - 6, bobY);
-      ctx.lineTo(bobX + 6, bobY);
-      ctx.moveTo(bobX, bobY - 6);
-      ctx.lineTo(bobX, bobY + 6);
-      ctx.stroke();
-
-      // Light monochrome CRT snow + scanlines (non-strobing)
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-      for (let i = 0; i < 36; i++) {
-        const nx = sx + ((i * 67 + (calmLights ? 0 : Math.floor(t * 20) * 19)) % sw);
-        const ny = sy + ((i * 43 + (calmLights ? 0 : Math.floor(t * 14) * 13)) % sh);
-        ctx.fillRect(nx, ny, 2, 2);
+      if (!calmLights) {
+        rafId = window.requestAnimationFrame(render);
       }
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
-      for (let y = sy; y < sy + sh; y += 3) {
-        ctx.fillRect(sx, y, sw, 1);
-      }
-      ctx.restore();
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '800 8.5px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('SECURITY CRT • STAR-CHART PENDULUM', tx + tw / 2, ty + th - 8);
-      ctx.restore();
-
-      rafId = window.requestAnimationFrame(render);
     };
 
-    rafId = window.requestAnimationFrame(render);
-    return () => window.cancelAnimationFrame(rafId);
+    render(performance.now());
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [calmLights, isCloset]);
 
   return (
@@ -732,7 +525,7 @@ function DarkroomDetourCanvas({ calmLights, isCloset }: { calmLights: boolean; i
       width={1080}
       height={180}
       className="chamber-atmosphere-canvas"
-      aria-label="Observatory Darkroom Alley with frosted blinds washed by smooth red and blue patrol lights and star-chart pendulum CRT"
+      aria-label="Observatory Darkroom Alley with frosted blinds washed by smooth red and blue patrol reflections"
     />
   );
 }
@@ -1454,8 +1247,17 @@ export default function BrainChamberModal({
               ==================================================================== */}
           {view === 'observatory' && (
             <>
-              <div className="chamber-hero-frame brain-hero-frame">
+              <div className="chamber-hero-frame brain-hero-frame chamber-wall-stage">
                 <ObservatoryAtmosphereCanvas calmLights={calmLights} />
+                <div className="vintage-crt-dock">
+                  <VintageBroadcastTV
+                    channel="brain_observatory"
+                    calmLights={calmLights}
+                    width={220}
+                    height={154}
+                    ariaLabel="Brain Chamber CRT Television showing a 1902 cratered Moon portrait, brass observatory telescope silhouette, and drifting starfields. Click to fine-tune V-Hold."
+                  />
+                </div>
               </div>
 
               {/* TWO CLICKABLE LAB BENCH PROPS */}
@@ -1785,8 +1587,17 @@ export default function BrainChamberModal({
               ==================================================================== */}
           {isDetourView && (
             <>
-              <div className="chamber-hero-frame brain-hero-frame">
+              <div className="chamber-hero-frame brain-hero-frame chamber-wall-stage">
                 <DarkroomDetourCanvas calmLights={calmLights} isCloset={view === 'closet'} />
+                <div className="vintage-crt-dock">
+                  <VintageBroadcastTV
+                    channel="brain_detour"
+                    calmLights={calmLights}
+                    width={220}
+                    height={154}
+                    ariaLabel="Observatory Darkroom CRT Television framing the 1902 cratered Moon portrait through a brass eyepiece reticle. Click to fine-tune V-Hold."
+                  />
+                </div>
               </div>
 
               <div className="detour-narrative-box">
@@ -1799,7 +1610,7 @@ export default function BrainChamberModal({
                 <p className="detour-copy">
                   {view === 'closet'
                     ? 'Rows of velvet-lined brass eyepieces line the closet shelves while smooth red and blue reflections ripple across the frosted glass behind you. Two corridor doors stand ahead—follow the warm electric-cobalt Synapse-Crown back to the Punnett Array.'
-                    : 'Your bulkhead hatch opened onto a quiet after-hours darkroom alley beneath the observatory dome. Alternating red-and-blue patrol reflections wash softly over the frosted blinds while a snowy security CRT swings its star-chart pendulum. Choose between the two onward doors ahead.'}
+                    : 'Your bulkhead hatch opened onto a quiet after-hours darkroom alley beneath the observatory dome. Alternating red-and-blue patrol reflections wash softly over the frosted blinds while an observatory CRT frames a shaded 1902 cratered Moon portrait and drifting starfields. Choose between the two onward doors ahead.'}
                 </p>
 
                 {view === 'closet' && (

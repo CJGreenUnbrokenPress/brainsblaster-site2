@@ -21,6 +21,7 @@ import {
   stopHeartChamberAudio,
 } from '../utils/heartChamberAudio';
 import { SanctumDecoyIcon, SanctumDecoyVariant, SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
+import VintageBroadcastTV from './VintageBroadcastTV';
 
 interface HeartChamberModalProps {
   questProgress: GymQuestProgress;
@@ -186,7 +187,7 @@ function PodEcgCanvas({ pod, calmLights }: { pod: CrewPodLog; calmLights: boolea
  * Panoramic HTML5 Canvas Wall for Part A (Triage Parlor):
  * - Breathing crimson veins pulsing smoothly at 0.8 Hz (<1.2 Hz WCAG 2.3.1 safe)
  * - Faint drifting mirror-ball diamond flecks spilling from the gym hallway
- * - Corner bracket-mounted B&W CRT TV looping a 1929 The Haunted House / 1930 Mysterious Mose vignette
+ * - Wall steel mounting bracket for the interactive Retina VintageBroadcastTV
  */
 function TriageAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -298,145 +299,11 @@ function TriageAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
       ctx.fillText('THE TRIAGE PARLOR & CLANKER OVERRIDE', 38, 60);
       ctx.restore();
 
-      // Corner Bracket-Mounted B&W CRT Television (upper-right)
-      // 1929 The Haunted House / 1930 Mysterious Mose vintage B&W rubber-hose vignette
-      const tx = w - 232;
-      const ty = 12;
-      const tw = 212;
-      const th = 148;
-
+      // Steel wall-mount bracket arms supporting the docked VintageBroadcastTV on the right
       ctx.save();
-      // Wall steel bracket
       ctx.fillStyle = '#334155';
-      ctx.fillRect(tx + tw - 8, ty + 24, 24, 12);
-      ctx.fillRect(tx + tw - 8, ty + th - 36, 24, 12);
-
-      // Dusty retro CRT cabinet
-      ctx.fillStyle = '#1e2430';
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, th, 11);
-      ctx.fill();
-      ctx.stroke();
-
-      // CRT screen clip
-      const sx = tx + 11;
-      const sy = ty + 11;
-      const sw = tw - 42;
-      const sh = th - 22;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 8);
-      ctx.clip();
-
-      // Vintage silver-halide grey backdrop
-      const crtBg = ctx.createRadialGradient(sx + sw * 0.5, sy + sh * 0.45, 8, sx + sw * 0.5, sy + sh * 0.5, sw * 0.8);
-      crtBg.addColorStop(0, '#d4d4d8');
-      crtBg.addColorStop(0.62, '#71717a');
-      crtBg.addColorStop(1, '#18181b');
-      ctx.fillStyle = crtBg;
-      ctx.fillRect(sx, sy, sw, sh);
-
-      // Full vintage moon behind gothic house
-      ctx.fillStyle = '#f4f4f5';
-      ctx.beginPath();
-      ctx.arc(sx + sw * 0.72, sy + 28, 16, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Shuttered 1929 Haunted House silhouette with gently swaying crooked roof
-      const sway = calmLights ? 0 : Math.sin(t * 2.1) * 2.2;
-      ctx.fillStyle = '#18181b';
-      ctx.beginPath();
-      ctx.moveTo(sx + 10, sy + sh);
-      ctx.lineTo(sx + 14, sy + 58);
-      ctx.lineTo(sx + 38 + sway, sy + 24); // crooked gable peak
-      ctx.lineTo(sx + 66, sy + 56);
-      ctx.lineTo(sx + 70, sy + sh);
-      ctx.closePath();
-      ctx.fill();
-
-      // Glowing crooked shuttered windows
-      ctx.fillStyle = '#e4e4e7';
-      ctx.fillRect(sx + 26, sy + 64, 11, 14);
-      ctx.fillRect(sx + 44, sy + 64, 11, 14);
-      ctx.strokeStyle = '#18181b';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(sx + 26, sy + 64, 11, 14);
-      ctx.strokeRect(sx + 44, sy + 64, 11, 14);
-
-      // Playful bouncing rubber-hose skeleton shadow in the foreground (Mysterious Mose style)
-      const hop = calmLights ? 0 : Math.abs(Math.sin(t * 3.1)) * 12;
-      const limb = calmLights ? 0.2 : Math.sin(t * 3.1);
-      const skX = sx + sw * 0.66;
-      const skY = sy + sh - 22 - hop;
-
-      ctx.strokeStyle = '#fafafa';
-      ctx.fillStyle = '#fafafa';
-      ctx.lineWidth = 2.3;
-      ctx.lineCap = 'round';
-
-      // Skull + pie-cut vintage eyes
-      ctx.beginPath();
-      ctx.arc(skX, skY - 26, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#18181b';
-      ctx.beginPath();
-      ctx.arc(skX - 3, skY - 27, 1.8, 0, Math.PI * 2);
-      ctx.arc(skX + 3, skY - 27, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Rubber-hose spine & ribs
-      ctx.beginPath();
-      ctx.moveTo(skX, skY - 18);
-      ctx.quadraticCurveTo(skX + limb * 6, skY - 9, skX, skY + 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(skX - 6, skY - 12);
-      ctx.lineTo(skX + 6, skY - 12);
-      ctx.moveTo(skX - 5, skY - 7);
-      ctx.lineTo(skX + 5, skY - 7);
-      ctx.stroke();
-
-      // Rubber-hose waving arms & kicking legs
-      ctx.beginPath();
-      ctx.moveTo(skX, skY - 14);
-      ctx.quadraticCurveTo(skX - 14, skY - 16 - limb * 8, skX - 20, skY - 22 + limb * 6);
-      ctx.moveTo(skX, skY - 14);
-      ctx.quadraticCurveTo(skX + 14, skY - 16 + limb * 8, skX + 20, skY - 22 - limb * 6);
-      ctx.moveTo(skX, skY + 2);
-      ctx.lineTo(skX - 9 - limb * 5, skY + 18);
-      ctx.moveTo(skX, skY + 2);
-      ctx.lineTo(skX + 9 + limb * 5, skY + 18);
-      ctx.stroke();
-
-      // Subtle CRT scanlines + film grain
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      for (let ly = sy; ly < sy + sh; ly += 3) {
-        ctx.fillRect(sx, ly, sw, 1);
-      }
-      if (!calmLights) {
-        const scratchX = sx + ((Math.floor(t * 40) * 37) % sw);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-        ctx.fillRect(scratchX, sy, 1, sh);
-      }
-      ctx.restore();
-
-      // Retro rotary knobs & tiny amber power LED on right side of CRT bezel
-      ctx.fillStyle = '#475569';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 16, ty + 34, 6.5, 0, Math.PI * 2);
-      ctx.arc(tx + tw - 16, ty + 56, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 16, ty + th - 22, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '800 8px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('1929 B&W', tx + tw - 16, ty + 84);
+      ctx.fillRect(w - 28, 38, 28, 12);
+      ctx.fillRect(w - 28, h - 50, 28, 12);
       ctx.restore();
 
       if (!calmLights) {
@@ -456,7 +323,7 @@ function TriageAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
       width={1080}
       height={172}
       className="heart-wall-canvas"
-      aria-label="Triage Parlor bulkhead with breathing crimson veins and a corner 1929 black-and-white vintage CRT cartoon television"
+      aria-label="Triage Parlor bulkhead with breathing crimson veins and drifting mirror-ball reflections"
     />
   );
 }
@@ -464,7 +331,7 @@ function TriageAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
 /**
  * Panoramic HTML5 Canvas Noir Backdrop for Part B ("The Precinct Alley Office" & "Crossroads Storage Locker"):
  * - Frosted Venetian blinds washed by smooth 0.55 Hz red-and-blue cruiser reflections (strictly <3 Hz, zero hard flashes)
- * - Static-heavy B&W desk CRT TV flickering 1929 Skeleton Dance frames between snow
+ * - Right-hand desk shelf staging the interactive Retina VintageBroadcastTV
  */
 function PrecinctDetourCanvas({
   calmLights,
@@ -561,97 +428,11 @@ function PrecinctDetourCanvas({
       );
       ctx.restore();
 
-      // Static-Heavy Desk B&W CRT TV (right side) flickering 1929 Skeleton Dance between snow
-      const tx = w - 252;
-      const ty = 14;
-      const tw = 224;
-      const th = 152;
-      ctx.save();
-      ctx.fillStyle = '#181c26';
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, th, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      const sx = tx + 12;
-      const sy = ty + 12;
-      const sw = tw - 42;
-      const sh = th - 24;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 7);
-      ctx.clip();
-
-      ctx.fillStyle = '#27272a';
-      ctx.fillRect(sx, sy, sw, sh);
-
-      // Gentle vintage static snow speckle
-      const seed = calmLights ? 1 : Math.floor(t * 14);
-      for (let i = 0; i < 42; i++) {
-        const nx = sx + (((i * 61 + seed * 29) % 100) / 100) * sw;
-        const ny = sy + (((i * 43 + seed * 17) % 100) / 100) * sh;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(244,244,245,0.22)' : 'rgba(24,24,27,0.35)';
-        ctx.fillRect(nx, ny, 4, 2);
-      }
-
-      // Pair of 1929 Skeleton Dance silhouettes prancing in sync
-      const step = calmLights ? 0 : Math.sin(t * 2.8);
-      [sx + 54, sx + 114].forEach((skX, idx) => {
-        const dir = idx === 0 ? 1 : -1;
-        const bounce = Math.abs(Math.sin(t * 2.8 + idx * 1.1)) * 9;
-        const skY = sy + sh - 22 - bounce;
-
-        ctx.strokeStyle = '#f4f4f5';
-        ctx.fillStyle = '#f4f4f5';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(skX, skY - 26, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Spine & ribcage
-        ctx.beginPath();
-        ctx.moveTo(skX, skY - 18);
-        ctx.lineTo(skX, skY + 2);
-        ctx.moveTo(skX - 6, skY - 12);
-        ctx.lineTo(skX + 6, skY - 12);
-        ctx.moveTo(skX - 5, skY - 6);
-        ctx.lineTo(skX + 5, skY - 6);
-        ctx.stroke();
-
-        // Dancing rubber limbs
-        ctx.beginPath();
-        ctx.moveTo(skX, skY - 14);
-        ctx.lineTo(skX - 14, skY - 18 + step * 7 * dir);
-        ctx.moveTo(skX, skY - 14);
-        ctx.lineTo(skX + 14, skY - 18 - step * 7 * dir);
-        ctx.moveTo(skX, skY + 2);
-        ctx.lineTo(skX - 9, skY + 18 - step * 4 * dir);
-        ctx.moveTo(skX, skY + 2);
-        ctx.lineTo(skX + 9, skY + 18 + step * 4 * dir);
-        ctx.stroke();
-      });
-
-      // CRT scanlines
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      for (let ly = sy; ly < sy + sh; ly += 3) {
-        ctx.fillRect(sx, ly, sw, 1);
-      }
-      ctx.restore();
-
-      // Desk TV knobs
-      ctx.fillStyle = '#475569';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 15, ty + 38, 6, 0, Math.PI * 2);
-      ctx.arc(tx + tw - 15, ty + 60, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '800 8px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('CH-04', tx + tw - 15, ty + 90);
-      ctx.restore();
+      // Subtle timber desk ledge on right staging the docked VintageBroadcastTV
+      ctx.fillStyle = '#18141c';
+      ctx.fillRect(w - 274, h - 22, 260, 22);
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.1)';
+      ctx.fillRect(w - 274, h - 22, 260, 2);
 
       if (!calmLights) {
         rafId = window.requestAnimationFrame(render);
@@ -670,7 +451,7 @@ function PrecinctDetourCanvas({
       width={1080}
       height={180}
       className="heart-wall-canvas"
-      aria-label="Noir precinct window with frosted Venetian blinds lit by slow alternating red and blue cruiser light and a static-filled 1929 Skeleton Dance CRT television"
+      aria-label="Noir precinct window with frosted Venetian blinds lit by slow alternating red and blue cruiser reflections"
     />
   );
 }
@@ -958,9 +739,18 @@ export default function HeartChamberModal({
               ================================================================= */}
           {view === 'triage' && (
             <div className="triage-parlor-view">
-              {/* Atmospheric Bulkhead Canvas + 0.8 Hz Veins + Corner 1929 B&W CRT TV */}
-              <div className="heart-wall-wrap">
+              {/* Atmospheric Bulkhead Canvas + 0.8 Hz Veins + Retina Parlor CRT TV */}
+              <div className="heart-wall-wrap chamber-wall-stage">
                 <TriageAtmosphereCanvas calmLights={calmLights} />
+                <div className="vintage-crt-dock">
+                  <VintageBroadcastTV
+                    channel="heart_parlor"
+                    calmLights={calmLights}
+                    width={220}
+                    height={152}
+                    ariaLabel="Heart Chamber CRT Television showing a parlor lantern illuminating an anatomical pulsing heart-wave oscilloscope and velvet curtains. Click to fine-tune V-Hold."
+                  />
+                </div>
               </div>
 
               {/* Inspectable Unbroken Press Easter Egg Props */}
@@ -1374,8 +1164,17 @@ export default function HeartChamberModal({
               ================================================================= */}
           {(view === 'detour' || view === 'locker') && (
             <div className="detour-labyrinth-view">
-              <div className="heart-wall-wrap">
+              <div className="heart-wall-wrap chamber-wall-stage">
                 <PrecinctDetourCanvas calmLights={calmLights} variant={view} />
+                <div className="vintage-crt-dock">
+                  <VintageBroadcastTV
+                    channel="heart_detour"
+                    calmLights={calmLights}
+                    width={220}
+                    height={152}
+                    ariaLabel="Precinct Detour CRT Television showing a chiaroscuro parlor lantern and heart-wave oscilloscope trace. Click to fine-tune V-Hold."
+                  />
+                </div>
               </div>
 
               <div className="detour-narrative-box">
@@ -1386,9 +1185,10 @@ export default function HeartChamberModal({
                     <p className="detour-copy">
                       The bulkhead sealed behind you and dumped you into a rain-streaked nocturnal
                       precinct office. Frosted Venetian blinds ripple with slow cruiser lights while
-                      an old desk TV hums with 1929 skeletons. Two unmarked doors stand ahead—read
-                      their <strong>color and emblem grammar</strong> carefully to find your way
-                      back to the Triage Parlor.
+                      an old desk CRT casts a moody parlor lantern glow and pulsing heart-wave
+                      oscilloscope trace. Two unmarked doors stand ahead—read their{' '}
+                      <strong>color and emblem grammar</strong> carefully to find your way back to
+                      the Triage Parlor.
                     </p>
                   </>
                 ) : (

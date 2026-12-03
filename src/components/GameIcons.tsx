@@ -422,3 +422,63 @@ export function PortalGatewayIcon({ className = 'ui-svg-icon icon-portal' }: Ico
     </svg>
   );
 }
+
+export function VintageCrtTvIcon({ className = 'ui-svg-icon icon-vintage-tv' }: IconProps) {
+  const id = useId();
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}-cab`} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#4b453f" />
+          <stop offset="50%" stopColor="#292524" />
+          <stop offset="100%" stopColor="#141210" />
+        </linearGradient>
+        <linearGradient id={`${id}-bezel`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#cbd5e1" />
+          <stop offset="50%" stopColor="#64748b" />
+          <stop offset="100%" stopColor="#334155" />
+        </linearGradient>
+        <radialGradient id={`${id}-glass`} cx="38%" cy="34%" r="72%">
+          <stop offset="0%" stopColor="#e2e8f0" />
+          <stop offset="48%" stopColor="#475569" />
+          <stop offset="100%" stopColor="#0f172a" />
+        </radialGradient>
+        <linearGradient id={`${id}-glare`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.65" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* Angled chrome dipole antennas + pivot dome */}
+      <line x1="13.5" y1="8.2" x2="7.2" y2="2.6" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="16.5" y1="8.2" x2="23.2" y2="2.4" stroke="#cbd5e1" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="7" cy="2.5" r="1.2" fill="#f8fafc" />
+      <circle cx="23.4" cy="2.3" r="1.2" fill="#f8fafc" />
+      <path d="M11.6 8.6 A3.6 2.2 0 0 1 18.4 8.6 Z" fill="#64748b" stroke="#94a3b8" strokeWidth="0.7" />
+      {/* Retro cabinet shell with brushed metal bezel */}
+      <rect x="2.4" y="8.4" width="27.2" height="19.6" rx="3.4" fill={`url(#${id}-cab)`} stroke={`url(#${id}-bezel)`} strokeWidth="1.4" />
+      {/* Cabinet legs */}
+      <rect x="5.4" y="28" width="3.4" height="1.8" rx="0.7" fill="#475569" />
+      <rect x="23.2" y="28" width="3.4" height="1.8" rx="0.7" fill="#475569" />
+      {/* Curved CRT phosphor glass viewport */}
+      <rect x="4.8" y="10.8" width="16.8" height="14.6" rx="3.2" fill="#090d16" stroke="#94a3b8" strokeWidth="0.9" />
+      <rect x="5.6" y="11.6" width="15.2" height="13" rx="2.6" fill={`url(#${id}-glass)`} />
+      {/* Subtle SMPTE accent chroma glint + curved glass reflection */}
+      <path d="M6.4 12.6 H16.5 Q10.6 15.2 6.4 20.4 Z" fill={`url(#${id}-glare)`} />
+      <line x1="6.2" y1="15.4" x2="20.2" y2="15.4" stroke="#0f172a" strokeOpacity="0.28" strokeWidth="0.7" />
+      <line x1="6.2" y1="18.6" x2="20.2" y2="18.6" stroke="#0f172a" strokeOpacity="0.28" strokeWidth="0.7" />
+      <line x1="6.2" y1="21.8" x2="20.2" y2="21.8" stroke="#0f172a" strokeOpacity="0.28" strokeWidth="0.7" />
+      {/* Right-side brushed control panel: twin VHF/UHF rotary knobs + speaker grille + amber pilot lamp */}
+      <rect x="22.8" y="10.8" width="4.8" height="14.6" rx="1.2" fill="#181c25" stroke="#475569" strokeWidth="0.6" />
+      <circle cx="25.2" cy="13.4" r="1.55" fill="#94a3b8" stroke="#0f172a" strokeWidth="0.6" />
+      <line x1="25.2" y1="13.4" x2="26.1" y2="12.5" stroke="#f8fafc" strokeWidth="0.7" strokeLinecap="round" />
+      <circle cx="25.2" cy="17.2" r="1.55" fill="#94a3b8" stroke="#0f172a" strokeWidth="0.6" />
+      <line x1="25.2" y1="17.2" x2="24.3" y2="16.4" stroke="#f8fafc" strokeWidth="0.7" strokeLinecap="round" />
+      {/* Speaker grille slots */}
+      <line x1="23.6" y1="20.4" x2="26.8" y2="20.4" stroke="#64748b" strokeWidth="0.85" strokeLinecap="round" />
+      <line x1="23.6" y1="22.0" x2="26.8" y2="22.0" stroke="#64748b" strokeWidth="0.85" strokeLinecap="round" />
+      <line x1="23.6" y1="23.6" x2="26.8" y2="23.6" stroke="#64748b" strokeWidth="0.85" strokeLinecap="round" />
+      {/* Warm amber pilot LED */}
+      <circle cx="25.2" cy="24.9" r="0.65" fill="#fbbf24" />
+    </svg>
+  );
+}

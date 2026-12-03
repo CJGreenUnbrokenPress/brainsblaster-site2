@@ -21,6 +21,7 @@ import {
   stopHandChamberAudio,
 } from '../utils/handChamberAudio';
 import { SanctumDecoyIcon, SanctumDecoyVariant, SanctumDoorwaySvg, SanctumEngineIcon } from './SanctumEmblems';
+import VintageBroadcastTV from './VintageBroadcastTV';
 
 interface HandChamberModalProps {
   questProgress: GymQuestProgress;
@@ -85,7 +86,7 @@ function createTriangleMugs(): ShopMug[] {
  * Panoramic HTML5 Canvas Shop Wall for Part A ("The Boiler-Line Thruster Rig"):
  * - Iron floor grates breathing warm molten amber-brass glow smoothly at 0.75 Hz (<1.2 Hz WCAG 2.3.1 safe)
  * - Gently swaying overhead shop-cage bulb casting soft warm cone shadows across brass gauges
- * - Corner grease-smudged B&W CRT TV looping a 1923 Safety Last! / 1926 The General vignette
+ * - Corner steel shelf bracket staging the interactive Retina VintageBroadcastTV
  */
 function ShopAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
@@ -215,144 +216,12 @@ function ShopAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
       ctx.fillText('THE BOILER-LINE THRUSTER RIG & BREAKROOM', 36, 58);
       ctx.restore();
 
-      // Corner Grease-Smudged B&W CRT Television (upper-right)
-      // Procedural 1923 Safety Last! (giant clock-tower gears) + 1926 The General (locomotive drive-rods)
-      const tx = w - 234;
-      const ty = 12;
-      const tw = 214;
-      const th = 152;
-
+      // Riveted iron shelf bracket on upper-right supporting the docked VintageBroadcastTV
       ctx.save();
       ctx.fillStyle = '#292524';
-      ctx.strokeStyle = '#78716c';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, th, 11);
-      ctx.fill();
-      ctx.stroke();
-
-      const sx = tx + 11;
-      const sy = ty + 11;
-      const sw = tw - 42;
-      const sh = th - 22;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 8);
-      ctx.clip();
-
-      // Vintage silver-screen backdrop
-      const crtBg = ctx.createRadialGradient(sx + sw * 0.5, sy + sh * 0.5, 6, sx + sw * 0.5, sy + sh * 0.5, sw * 0.82);
-      crtBg.addColorStop(0, '#e4e4e7');
-      crtBg.addColorStop(0.65, '#71717a');
-      crtBg.addColorStop(1, '#18181b');
-      ctx.fillStyle = crtBg;
-      ctx.fillRect(sx, sy, sw, sh);
-
-      // Left half: 1923 Safety Last! Giant Clock-Tower Face & Interlocking Gear
-      const gearRot = calmLights ? 0.3 : t * 0.9;
-      const cx = sx + 44;
-      const cy = sy + 50;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(gearRot);
-      ctx.fillStyle = '#18181b';
-      ctx.strokeStyle = '#fafafa';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        ctx.fillStyle = '#fafafa';
-        ctx.fillRect(Math.cos(a) * 24 - 2.5, Math.sin(a) * 24 - 2.5, 5, 5);
-      }
-      // Clock hands
-      ctx.strokeStyle = '#f4f4f5';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -16);
-      ctx.moveTo(0, 0);
-      ctx.lineTo(13, 4);
-      ctx.stroke();
-      ctx.restore();
-
-      // Right half: 1926 The General Steam Locomotive Wheels & Pumping Drive-Rod
-      const wheelRot = calmLights ? 0 : t * 2.8;
-      const wy = sy + sh - 26;
-      const wx1 = sx + 94;
-      const wx2 = sx + 136;
-      // Locomotive boiler silhouette above wheels
-      ctx.fillStyle = '#18181b';
-      ctx.fillRect(sx + 80, sy + 52, 74, 34);
-      ctx.fillRect(sx + 132, sy + 32, 14, 22); // funnel stack
-      // Rising silent-film steam puffs
-      const puff = calmLights ? 0 : (t * 16) % 24;
-      ctx.fillStyle = 'rgba(250,250,250,0.75)';
-      ctx.beginPath();
-      ctx.arc(sx + 139 - puff * 0.5, sy + 26 - puff * 0.6, 6 + puff * 0.15, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Spoked wheels
-      [wx1, wx2].forEach((wx) => {
-        ctx.save();
-        ctx.translate(wx, wy);
-        ctx.rotate(wheelRot);
-        ctx.fillStyle = '#27272a';
-        ctx.strokeStyle = '#fafafa';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        for (let s = 0; s < 4; s++) {
-          const sa = (s * Math.PI) / 4;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(sa) * -14, Math.sin(sa) * -14);
-          ctx.lineTo(Math.cos(sa) * 14, Math.sin(sa) * 14);
-          ctx.stroke();
-        }
-        ctx.restore();
-      });
-
-      // Reciprocating steel drive-rod linking both wheels
-      const rodOffX = Math.cos(wheelRot) * 9;
-      const rodOffY = Math.sin(wheelRot) * 9;
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(wx1 + rodOffX, wy + rodOffY);
-      ctx.lineTo(wx2 + rodOffX, wy + rodOffY);
-      ctx.stroke();
-
-      // Subtle CRT scanlines + film scratch
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      for (let ly = sy; ly < sy + sh; ly += 3) {
-        ctx.fillRect(sx, ly, sw, 1);
-      }
-      if (!calmLights) {
-        const scratchX = sx + ((Math.floor(t * 36) * 43) % sw);
-        ctx.fillStyle = 'rgba(255,255,255,0.18)';
-        ctx.fillRect(scratchX, sy, 1, sh);
-      }
-      ctx.restore();
-
-      // CRT bezel knobs + grease smudge accent
-      ctx.fillStyle = '#57534e';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 16, ty + 34, 6.5, 0, Math.PI * 2);
-      ctx.arc(tx + tw - 16, ty + 56, 6.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 16, ty + th - 22, 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#a8a29e';
-      ctx.font = '800 8px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('1926 B&W', tx + tw - 16, ty + 84);
+      ctx.fillRect(w - 252, h - 18, 240, 18);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+      ctx.fillRect(w - 252, h - 18, 240, 2);
       ctx.restore();
 
       if (!calmLights) {
@@ -372,7 +241,7 @@ function ShopAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
       width={1080}
       height={176}
       className="heart-wall-canvas"
-      aria-label="Boiler-Line maintenance shop wall with breathing amber floor grates, swaying shop-cage bulb, and a 1923 Safety Last and 1926 The General vintage B&W CRT television"
+      aria-label="Boiler-Line maintenance shop wall with breathing amber floor grates, swaying shop-cage bulb, and brass pressure gauges"
     />
   );
 }
@@ -380,7 +249,7 @@ function ShopAtmosphereCanvas({ calmLights }: { calmLights: boolean }) {
 /**
  * Panoramic HTML5 Canvas for Part B ("The Service Alley Loading Dock" & "Spare Gasket Cage"):
  * - Frosted wire-mesh shop blinds swept by smooth alternating red-and-blue night-patrol beams (0.55 Hz sine, <3 Hz)
- * - Static-heavy B&W portable TV showing 1936 Disorder in the Court-style leaky-pipe slapstick silhouettes between snow
+ * - Right-hand loading-dock crate staging the interactive Retina VintageBroadcastTV
  */
 function ServiceAlleyDetourCanvas({
   calmLights,
@@ -471,102 +340,11 @@ function ServiceAlleyDetourCanvas({
       );
       ctx.restore();
 
-      // Static-Heavy Portable B&W CRT TV (1936 Disorder in the Court-style leaky-pipe slapstick)
-      const tx = w - 252;
-      const ty = 14;
-      const tw = 224;
-      const th = 152;
-      ctx.save();
-      ctx.fillStyle = '#1c1f29';
-      ctx.strokeStyle = '#52525b';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.roundRect(tx, ty, tw, th, 10);
-      ctx.fill();
-      ctx.stroke();
-
-      const sx = tx + 12;
-      const sy = ty + 12;
-      const sw = tw - 42;
-      const sh = th - 24;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(sx, sy, sw, sh, 7);
-      ctx.clip();
-      ctx.fillStyle = '#27272a';
-      ctx.fillRect(sx, sy, sw, sh);
-
-      // Gentle vintage snow
-      const seed = calmLights ? 2 : Math.floor(t * 14);
-      for (let i = 0; i < 40; i++) {
-        const nx = sx + (((i * 53 + seed * 31) % 100) / 100) * sw;
-        const ny = sy + (((i * 37 + seed * 19) % 100) / 100) * sh;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(244,244,245,0.22)' : 'rgba(24,24,27,0.35)';
-        ctx.fillRect(nx, ny, 4, 2);
-      }
-
-      // Slapstick leaky standpipe spouting playful arcs + wrench-waving silhouette
-      ctx.strokeStyle = '#f4f4f5';
-      ctx.fillStyle = '#f4f4f5';
-      ctx.lineWidth = 4;
-      const px = sx + 54;
-      ctx.beginPath();
-      ctx.moveTo(px, sy + sh);
-      ctx.lineTo(px, sy + 52);
-      ctx.lineTo(px + 22, sy + 52);
-      ctx.stroke();
-
-      // Spouting water arcs
-      const spray = calmLights ? 0 : Math.sin(t * 4.2) * 8;
-      ctx.strokeStyle = '#e4e4e7';
-      ctx.lineWidth = 2;
-      for (let k = -1; k <= 1; k++) {
-        ctx.beginPath();
-        ctx.moveTo(px + 22, sy + 52);
-        ctx.quadraticCurveTo(px + 48 + k * 8, sy + 28 + spray * 0.5, px + 72 + k * 12, sy + 72);
-        ctx.stroke();
-      }
-
-      // Frantic wrench-waving plumber silhouette ducking the spray
-      const plX = sx + 122;
-      const plY = sy + sh - 18;
-      const waveArm = calmLights ? 0.3 : Math.sin(t * 5.2);
-      ctx.fillStyle = '#fafafa';
-      ctx.beginPath();
-      ctx.arc(plX, plY - 38, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillRect(plX - 7, plY - 29, 14, 20);
-      ctx.strokeStyle = '#fafafa';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(plX - 6, plY - 24);
-      ctx.lineTo(plX - 24, plY - 32 + waveArm * 10);
-      ctx.moveTo(plX + 6, plY - 24);
-      ctx.lineTo(plX + 20, plY - 16 - waveArm * 8);
-      ctx.moveTo(plX - 4, plY - 9);
-      ctx.lineTo(plX - 8, plY + 12);
-      ctx.moveTo(plX + 4, plY - 9);
-      ctx.lineTo(plX + 8, plY + 12);
-      ctx.stroke();
-
-      // Scanlines
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      for (let ly = sy; ly < sy + sh; ly += 3) {
-        ctx.fillRect(sx, ly, sw, 1);
-      }
-      ctx.restore();
-
-      ctx.fillStyle = '#52525b';
-      ctx.beginPath();
-      ctx.arc(tx + tw - 15, ty + 38, 6, 0, Math.PI * 2);
-      ctx.arc(tx + tw - 15, ty + 60, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#a1a1aa';
-      ctx.font = '800 8px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText('1936 B&W', tx + tw - 15, ty + 90);
-      ctx.restore();
+      // Steel dock crate ledge staging the docked VintageBroadcastTV on the right
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(w - 274, h - 22, 260, 22);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+      ctx.fillRect(w - 274, h - 22, 260, 2);
 
       if (!calmLights) {
         rafId = window.requestAnimationFrame(render);
@@ -585,7 +363,7 @@ function ServiceAlleyDetourCanvas({
       width={1080}
       height={180}
       className="heart-wall-canvas"
-      aria-label="Service alley loading dock with frosted wire-mesh blinds lit by smooth alternating red and blue patrol beams and a static-filled 1936 slapstick B&W TV"
+      aria-label="Service alley loading dock with frosted wire-mesh blinds lit by smooth alternating red and blue patrol beams"
     />
   );
 }
@@ -1372,8 +1150,17 @@ export default function HandChamberModal({
               ================================================================= */}
           {view === 'shop' && (
             <div className="hand-shop-view">
-              <div className="heart-wall-wrap">
+              <div className="heart-wall-wrap chamber-wall-stage">
                 <ShopAtmosphereCanvas calmLights={calmLights} />
+                <div className="vintage-crt-dock">
+                  <VintageBroadcastTV
+                    channel="hand_locomotive"
+                    calmLights={calmLights}
+                    width={220}
+                    height={154}
+                    ariaLabel="Hand Chamber CRT Television showing shaded locomotive drive-wheels, brass pressure pistons, and interlocking clocktower gears with rising steam. Click to fine-tune V-Hold."
+                  />
+                </div>
               </div>
 
               {/* Two Clickable Unbroken Press Shop Props */}
@@ -1585,8 +1372,17 @@ export default function HandChamberModal({
               ================================================================= */}
           {(view === 'detour' || view === 'cage') && (
             <div className="detour-labyrinth-view">
-              <div className="heart-wall-wrap">
+              <div className="heart-wall-wrap chamber-wall-stage">
                 <ServiceAlleyDetourCanvas calmLights={calmLights} variant={view} />
+                <div className="vintage-crt-dock">
+                  <VintageBroadcastTV
+                    channel="hand_detour"
+                    calmLights={calmLights}
+                    width={220}
+                    height={154}
+                    ariaLabel="Service Alley Detour CRT Television showing locomotive drive-wheels, brass pistons, and interlocking gears. Click to fine-tune V-Hold."
+                  />
+                </div>
               </div>
 
               <div className="detour-narrative-box">
@@ -1597,8 +1393,9 @@ export default function HandChamberModal({
                     <p className="detour-copy">
                       The hatch clanged shut behind you, dropping you into a shadowed loading dock
                       behind the boiler bay. Smooth red-and-blue patrol lights sweep across frosted
-                      wire-mesh blinds while a portable B&amp;W TV spits leaky-pipe slapstick. Read
-                      the <strong>Color + Iconology</strong> of the two doors ahead to return to the
+                      wire-mesh blinds while a vintage CRT monitor broadcasts shaded locomotive
+                      pistons and interlocking clocktower gears. Read the{' '}
+                      <strong>Color + Iconology</strong> of the two doors ahead to return to the
                       manifold.
                     </p>
                   </>
